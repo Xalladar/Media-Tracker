@@ -1,0 +1,5883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Snippet Guesser</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #151322;
+    color: #f3f4f6;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Full-width top bar */
+  #top-banner {
+    width: 100%;
+    background: #1f1b33;
+    border-bottom: 1px solid #312a52;
+    padding: 0.6rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .banner-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .home-nav-btn {
+    background: #2a2444;
+    border: 1px solid #4b3d75;
+    color: #f472b6;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.15s;
+    margin: 0;
+  }
+  .home-nav-btn:hover {
+    background: #ec4899;
+    color: #fff;
+    border-color: #ec4899;
+  }
+  .banner-title {
+    font-weight: 800;
+    color: #f472b6;
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
+  }
+
+  /* Center Arcade Home Button */
+  .arcade-home-btn {
+    background: linear-gradient(135deg, #2a2444, #372f54);
+    border: 2px solid #ec4899;
+    color: #f472b6;
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(236, 72, 153, 0.2);
+    text-decoration: none;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .arcade-home-btn:hover {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 15px rgba(236, 72, 153, 0.5);
+    transform: translateX(-50%) translateY(-1px);
+  }
+
+  /* Top Right Active Artists Badge & Nested Tooltip */
+  .banner-artists-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .banner-artists {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+  }
+  .banner-artists strong {
+    color: #f472b6;
+  }
+
+  .active-artists-pill {
+    background: #2a2444;
+    border: 1px solid #ec4899;
+    color: #f472b6;
+    padding: 0.35rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .active-artists-pill:hover, .active-artists-pill.pinned {
+    background: #382e5c;
+    color: #fff;
+    border-color: #f472b6;
+  }
+
+  .active-artists-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: #231e38;
+    border: 1px solid #473e6b;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    min-width: 230px;
+    max-width: 310px;
+    max-height: 320px;
+    overflow-y: auto;
+    overflow-x: visible;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+    z-index: 1000;
+    text-align: left;
+  }
+  .banner-artists-container:hover .active-artists-dropdown,
+  .active-artists-dropdown.open {
+    display: block;
+  }
+
+  .dropdown-heading {
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #f472b6;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #372f54;
+    padding-bottom: 0.35rem;
+    margin-bottom: 0.45rem;
+  }
+  .dropdown-item {
+    font-size: 0.82rem;
+    color: #e5e7eb;
+    padding: 0.25rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Custom songs item in dropdown with hover flyout */
+  .custom-songs-hover-wrap {
+    position: relative;
+    cursor: pointer;
+    border-top: 1px solid #372f54;
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+  }
+  .custom-songs-subtrigger {
+    color: #f472b6;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .custom-songs-subtrigger:hover {
+    color: #ff9ed2;
+  }
+  .custom-songs-sublist {
+    display: none;
+    position: absolute;
+    top: -10px;
+    right: calc(100% + 10px);
+    background: #231e38;
+    border: 1px solid #ec4899;
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+    min-width: 240px;
+    max-width: 320px;
+    max-height: 280px;
+    overflow-y: auto;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.85);
+    z-index: 1005;
+  }
+  .custom-songs-hover-wrap:hover .custom-songs-sublist {
+    display: block;
+  }
+  .sublist-item {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    padding: 0.25rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-bottom: 1px solid #2e2648;
+  }
+  .sublist-item:last-child {
+    border-bottom: none;
+  }
+  .sublist-item span {
+    color: #9ca3af;
+    font-size: 0.75rem;
+  }
+
+  /* Main layout */
+  .layout {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1.5rem;
+    gap: 2.5rem;
+    max-width: 1750px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .game-container {
+    flex: 1;
+    max-width: 760px;
+    min-width: 0;
+  }
+
+  .card {
+    background: #231e38;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    text-align: center;
+    position: relative;
+    width: 100%;
+  }
+
+  h1 { margin-top: 0; font-size: 1.6rem; color: #f472b6; }
+  
+  .selection-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin: 1rem 0;
+    text-align: left;
+    width: 100%;
+  }
+  .col-box {
+    background: #181528;
+    padding: 1.1rem;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .col-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #f472b6;
+  }
+  .toggle-btns {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .small-btn {
+    background: #2a2444;
+    border: 1px solid #4b3d75;
+    color: #cbd5e1;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .small-btn:hover {
+    background: #372f54;
+    color: #fff;
+    border-color: #f472b6;
+  }
+
+  /* Dedicated vertical scroll container */
+  .scroll-list {
+    height: 300px;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-right: 0.4rem;
+    min-width: 0;
+  }
+  .scroll-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scroll-list::-webkit-scrollbar-track {
+    background: #151322;
+    border-radius: 4px;
+  }
+  .scroll-list::-webkit-scrollbar-thumb {
+    background: #3b3558;
+    border-radius: 4px;
+  }
+  .scroll-list::-webkit-scrollbar-thumb:hover {
+    background: #ec4899;
+  }
+
+  /* Spacious artist row */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    padding: 0.6rem 0.65rem;
+    border-radius: 8px;
+    background: #1a162b;
+    border: 1px solid #282142;
+    transition: background 0.15s, border-color 0.15s;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .check-item:hover {
+    background: #241e3d;
+    border-color: #4b3b73;
+  }
+  .check-item input {
+    cursor: pointer;
+    accent-color: #ec4899;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .artist-label-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+    cursor: pointer;
+    color: #f472b6;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+  .artist-label-text:hover {
+    color: #ff9ed2;
+  }
+
+  .highlight-pulse {
+    animation: flashGlow 1.8s ease;
+  }
+  @keyframes flashGlow {
+    0% { background: rgba(236, 72, 153, 0.5); box-shadow: 0 0 10px #ec4899; color: #fff; }
+    50% { background: rgba(236, 72, 153, 0.3); box-shadow: 0 0 6px #ec4899; }
+    100% { background: #1a162b; box-shadow: none; }
+  }
+
+  /* Custom song row */
+  .song-row-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+  }
+  .song-row-item .check-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .song-details {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+    cursor: default;
+  }
+  .song-details span {
+    color: #9ca3af;
+    font-size: 0.82rem;
+  }
+  .delete-song-btn {
+    background: transparent;
+    color: #ef4444;
+    border: none;
+    font-size: 0.95rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    line-height: 1;
+  }
+  .delete-song-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+  }
+
+  /* 0.5-Second Hover Tooltip */
+  #custom-hover-tooltip {
+    position: fixed;
+    display: none;
+    background: #110e1c;
+    border: 1px solid #ec4899;
+    color: #f3f4f6;
+    padding: 0.55rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.85);
+    z-index: 99999;
+    pointer-events: none;
+    max-width: 340px;
+    line-height: 1.4;
+    animation: popIn 0.15s ease;
+  }
+  #custom-hover-tooltip strong {
+    color: #f472b6;
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+
+  .input-stacked {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: auto;
+    width: 100%;
+  }
+  .input-stacked input {
+    width: 100%;
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    padding: 0.55rem;
+  }
+  .input-stacked button {
+    margin: 0;
+    padding: 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .settings-panel {
+    background: #181528;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  .settings-row input[type="checkbox"] {
+    cursor: pointer;
+    accent-color: #ec4899;
+    width: 16px;
+    height: 16px;
+  }
+  .clear-history-btn {
+    background: #372f54;
+    border: 1px solid #574b82;
+    color: #e5e7eb;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 5px;
+    margin: 0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clear-history-btn:hover {
+    background: #4c3f75;
+    color: #fff;
+    border-color: #f472b6;
+  }
+  .history-status-text {
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+
+  /* Low Pool Warning Box */
+  .pool-warning-box {
+    background: #2d2238;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    padding: 0.9rem;
+    margin: 1rem 0;
+    color: #fbbf24;
+    font-size: 0.88rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .pool-warning-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    background: #181528;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+    font-weight: bold;
+  }
+
+  button {
+    background: #ec4899;
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0.25rem;
+    transition: background 0.2s, transform 0.1s;
+  }
+  button:hover { background: #db2777; }
+  button:disabled { background: #4b5563; cursor: not-allowed; }
+  button.secondary { background: #4b5563; }
+  button.secondary:hover { background: #374151; }
+  
+  .primary-action {
+    font-size: 1.05rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  /* Preset buttons grid */
+  .tier-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 0.35rem;
+    margin-bottom: 1.25rem;
+  }
+  .tier-btn {
+    background: #181528;
+    border: 2px solid #3b3558;
+    padding: 0.45rem 0.1rem;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    cursor: pointer;
+  }
+  .tier-btn .time { font-size: 0.85rem; font-weight: bold; color: #fff; }
+  .tier-btn .pts { font-size: 0.7rem; color: #9ca3af; }
+  .tier-btn.active {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.18);
+  }
+  .tier-btn.active .pts { color: #f472b6; }
+  .tier-btn:hover { background: #2f2a47; }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 0.65rem;
+    border-radius: 6px;
+    border: 1px solid #4b5563;
+    background: #181528;
+    color: white;
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  #guess-input {
+    background: linear-gradient(135deg, #1b172e, #181528);
+    border: 2px solid #4b3d75;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: all 0.2s ease;
+  }
+  #guess-input:focus {
+    border-color: #ec4899;
+    box-shadow: 0 0 12px rgba(236, 72, 153, 0.35), 0 4px 12px rgba(0,0,0,0.4);
+    outline: none;
+  }
+
+  #guess-input::-webkit-calendar-picker-indicator {
+    filter: invert(0.7) sepia(1) saturate(500%) hue-rotate(290deg);
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+  }
+  #guess-input::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+
+  .action-row {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .message {
+    min-height: 1.5rem;
+    margin-top: 1rem;
+    font-weight: 500;
+  }
+  .correct { color: #34d399; }
+  .wrong { color: #f87171; }
+  .info { color: #93c5fd; }
+
+  /* End Game / Score Screen */
+  .game-over-view {
+    padding: 1rem 0;
+    animation: popIn 0.35s ease;
+  }
+  .score-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    padding: 0.4rem 1.2rem;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .big-score {
+    font-size: 3.2rem;
+    font-weight: 900;
+    color: #fff;
+    margin: 0.2rem 0;
+  }
+  .score-total {
+    font-size: 1.3rem;
+    color: #9ca3af;
+  }
+  .score-rating {
+    font-size: 1.15rem;
+    color: #34d399;
+    margin: 0.8rem 0 1.8rem 0;
+    font-weight: 600;
+  }
+  .game-over-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  #celebration-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .correct-banner {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+  }
+  .correct-banner h3 {
+    margin: 0 0 0.4rem 0;
+    font-size: 1.3rem;
+  }
+  .correct-banner p {
+    margin: 0 0 0.8rem 0;
+    font-size: 0.95rem;
+  }
+
+  .skipped-banner {
+    background: linear-gradient(135deg, #4b5563, #374151);
+    color: #fff;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 20px rgba(75, 85, 99, 0.4);
+  }
+  .skipped-banner h3 {
+    margin: 0 0 0.4rem 0;
+    font-size: 1.3rem;
+    color: #f9fafb;
+  }
+  .skipped-banner p {
+    margin: 0 0 0.8rem 0;
+    font-size: 0.95rem;
+    color: #d1d5db;
+  }
+
+  .next-round-btn {
+    background: #151322 !important;
+    color: #34d399 !important;
+    border: 2px solid #34d399 !important;
+    font-size: 0.95rem;
+    padding: 0.5rem 1.2rem;
+  }
+  .next-round-btn:hover {
+    background: #34d399 !important;
+    color: #151322 !important;
+  }
+
+  .next-round-skipped-btn {
+    background: #151322 !important;
+    color: #9ca3af !important;
+    border: 2px solid #9ca3af !important;
+    font-size: 0.95rem;
+    padding: 0.5rem 1.2rem;
+  }
+  .next-round-skipped-btn:hover {
+    background: #9ca3af !important;
+    color: #151322 !important;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.7); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Sidebar Container */
+  .sidebar {
+    width: 440px;
+    background: #231e38;
+    border-radius: 12px;
+    padding: 1.4rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    min-height: 80vh;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sidebar h2 {
+    font-size: 1.25rem;
+    margin-top: 0;
+    margin-bottom: 0.9rem;
+    color: #f472b6;
+    text-align: center;
+  }
+  .search-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+  }
+  .search-row input {
+    margin-bottom: 0;
+    font-size: 0.9rem;
+  }
+  .search-row button {
+    padding: 0.5rem 1rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .chip {
+    background: #181528;
+    border: 1px solid #3b3558;
+    border-radius: 12px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #cbd5e1;
+  }
+  .chip:hover { border-color: #ec4899; color: #fff; }
+
+  .explorer-results {
+    flex: 1;
+    overflow-y: auto;
+    background: #181528;
+    border-radius: 8px;
+    padding: 0.8rem;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+  .explorer-section-title {
+    font-weight: bold;
+    color: #f472b6;
+    margin-bottom: 0.6rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .album-item {
+    padding: 0.6rem 0.8rem;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s;
+    background: #1f1a33;
+    border: 1px solid #2d264a;
+    margin-bottom: 0.35rem;
+  }
+  .album-item:hover { background: #2a2444; border-color: #4b3d75; }
+  .album-item.selected {
+    background: rgba(236, 72, 153, 0.25);
+    border-color: #ec4899;
+    color: #f472b6;
+    font-weight: 600;
+  }
+  .album-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 0.5rem;
+  }
+  .album-arrow {
+    font-size: 0.8rem;
+    color: #9ca3af;
+  }
+
+  /* Adaptive Floating Popout Window */
+  .floating-tracks-window {
+    position: absolute;
+    width: 680px;
+    max-width: calc(100vw - 30px);
+    min-height: 380px;
+    max-height: 82vh;
+    background: #231e38;
+    border: 2px solid #ec4899;
+    border-radius: 12px;
+    padding: 1.2rem;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tracks-window-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #3d345c;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.8rem;
+    font-size: 1.05rem;
+    font-weight: bold;
+    color: #f472b6;
+  }
+  .tracks-window-header .close-btn {
+    cursor: pointer;
+    color: #9ca3af;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .tracks-window-header .close-btn:hover {
+    color: #fff;
+  }
+
+  .tracks-window-grid {
+    overflow-y: auto;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.45rem 0.6rem;
+    align-content: start;
+    padding-right: 0.3rem;
+  }
+  .track-item {
+    padding: 0.55rem 0.65rem;
+    cursor: pointer;
+    border-radius: 6px;
+    color: #cbd5e1;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: #181528;
+    border: 1px solid #2e274b;
+    transition: all 0.12s;
+  }
+  .track-item:hover {
+    background: #2c254c;
+    color: #34d399;
+    border-color: #34d399;
+    transform: translateY(-1px);
+  }
+  .track-item.guessed {
+    text-decoration: line-through;
+    color: #6b7280;
+    opacity: 0.55;
+    background: #141122;
+    border-color: #231d3a;
+    cursor: default;
+  }
+  .track-item.guessed:hover {
+    transform: none;
+    color: #6b7280;
+    border-color: #231d3a;
+    background: #141122;
+  }
+
+  /* High Scores Panel */
+  .high-scores-panel {
+    background: #181528;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    text-align: left;
+  }
+  .high-scores-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+  }
+  .high-scores-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #f472b6;
+  }
+  .high-scores-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .high-score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.25rem 0.45rem;
+    background: #1f1a33;
+    border-radius: 5px;
+    border: 1px solid #2d264a;
+  }
+  .high-score-row.top-rank {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.12);
+  }
+  .new-high-score-pill {
+    display: inline-block;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 0.25rem 0.8rem;
+    border-radius: 14px;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+  }
+
+  /* Sidebar Tabs & Guessed Songs List */
+  .sidebar-tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.9rem;
+    background: #181528;
+    padding: 0.3rem;
+    border-radius: 8px;
+  }
+  .sidebar-tab-btn {
+    flex: 1;
+    background: transparent;
+    color: #9ca3af;
+    border: none;
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s;
+  }
+  .sidebar-tab-btn:hover {
+    color: #fff;
+    background: #231e38;
+  }
+  .sidebar-tab-btn.active {
+    background: #ec4899;
+    color: #fff;
+  }
+  .guessed-artist-group {
+    margin-bottom: 0.85rem;
+    background: #1f1a33;
+    border: 1px solid #2d264a;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+  }
+  .guessed-artist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #f472b6;
+    border-bottom: 1px solid #2e2648;
+    padding-bottom: 0.35rem;
+    margin-bottom: 0.4rem;
+  }
+  .guessed-song-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: #e5e7eb;
+    padding: 0.22rem 0;
+    gap: 0.5rem;
+  }
+  .guessed-song-pts {
+    color: #34d399;
+    font-size: 0.75rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .guessed-song-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+  .song-stat-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.12rem 0.42rem;
+    border-radius: 10px;
+    background: #181528;
+    border: 1px solid #372f54;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .song-stat-pill.acc-high { color: #34d399; border-color: rgba(52, 211, 153, 0.4); }
+  .song-stat-pill.acc-mid { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
+  .song-stat-pill.acc-low { color: #f87171; border-color: rgba(248, 113, 113, 0.4); }
+  .guessed-subtabs {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .subtab-pill {
+    background: #181528;
+    border: 1px solid #372f54;
+    color: #9ca3af;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 14px;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s;
+  }
+  .subtab-pill:hover {
+    color: #fff;
+    border-color: #f472b6;
+  }
+  .subtab-pill.active {
+    background: rgba(236, 72, 153, 0.22);
+    border-color: #ec4899;
+    color: #f472b6;
+  }
+  .penalty-select {
+    background: #2a2444;
+    border: 1px solid #4b3d75;
+    color: #f3f4f6;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.45rem;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .penalty-select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .banner-song-stats {
+    font-size: 0.82rem;
+    opacity: 0.92;
+    margin-bottom: 0.75rem !important;
+  }
+
+  /* P2P Multiplayer UI */
+  .mode-switcher {
+    display: flex;
+    gap: 0.4rem;
+    background: #181528;
+    padding: 0.3rem;
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    border: 1px solid #2e274b;
+  }
+  .mode-switch-btn {
+    flex: 1;
+    background: transparent;
+    color: #9ca3af;
+    border: none;
+    padding: 0.5rem 0.8rem;
+    border-radius: 7px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s;
+  }
+  .mode-switch-btn:hover {
+    color: #fff;
+    background: #231e38;
+  }
+  .mode-switch-btn.active {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+  }
+  .mp-lobby-panel {
+    background: #181528;
+    border: 1px solid #3b3060;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    text-align: left;
+  }
+  .mp-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .mp-row input[type="text"] {
+    margin-bottom: 0;
+    flex: 1;
+    min-width: 130px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.88rem;
+  }
+  .mp-code-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #231e38;
+    border: 1px solid #ec4899;
+    padding: 0.4rem 0.75rem;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #f472b6;
+  }
+  .mp-status-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    background: rgba(52, 211, 153, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+  }
+  .mp-players-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+  }
+  .mp-player-chip {
+    background: #231e38;
+    border: 1px solid #372f54;
+    border-radius: 8px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #e5e7eb;
+  }
+  .mp-player-chip.is-self {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.14);
+  }
+  .mp-guest-waiting {
+    background: #181528;
+    border: 1px dashed #4b3d75;
+    border-radius: 10px;
+    padding: 1.5rem 1rem;
+    margin: 1rem 0;
+    text-align: center;
+    color: #cbd5e1;
+  }
+  .mp-scoreboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+    background: #181528;
+    border: 1px solid #2e274b;
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    margin-bottom: 1rem;
+  }
+  .mp-score-pill {
+    background: #231e38;
+    border: 1px solid #372f54;
+    border-radius: 8px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #e5e7eb;
+  }
+  .mp-score-pill.done-guessed {
+    border-color: #34d399;
+    background: rgba(52, 211, 153, 0.14);
+  }
+  .mp-score-pill.done-skipped {
+    border-color: #6b7280;
+    opacity: 0.75;
+  }
+  .mp-leaderboard {
+    margin: 1rem auto 1.4rem auto;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    text-align: left;
+  }
+  .mp-leaderboard-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #181528;
+    border: 1px solid #372f54;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.95rem;
+  }
+  .mp-leaderboard-row.winner {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.14);
+    font-weight: 700;
+  }
+
+  .sidebar-hint {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+
+  @media (max-width: 1350px) {
+    .layout { flex-direction: column; align-items: center; }
+    .sidebar { width: 100%; min-height: auto; }
+    .game-container { width: 100%; max-width: 760px; }
+  }
+
+  /* QR Code & Invite Link */
+  .mp-qr-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    background: #141122;
+    border: 1px solid #372f54;
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    margin: 0.65rem 0;
+    flex-wrap: wrap;
+  }
+  .mp-qr-box {
+    background: #ffffff;
+    padding: 6px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+  }
+  .mp-qr-box img, .mp-qr-box svg {
+    width: 100px !important;
+    height: 100px !important;
+    display: block;
+  }
+  .mp-qr-info {
+    flex: 1;
+    min-width: 170px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .mp-invite-url-preview {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #9ca3af;
+    background: #1d1831;
+    padding: 0.3rem 0.45rem;
+    border-radius: 5px;
+    word-break: break-all;
+    max-height: 2.6rem;
+    overflow: hidden;
+  }
+
+  /* Team Mode Pills */
+  .team-selector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.55rem 0 0.7rem 0;
+    align-items: center;
+  }
+  .team-pick-btn {
+    background: #231e38;
+    border: 2px solid #372f54;
+    color: #e5e7eb;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 0.28rem 0.65rem;
+    border-radius: 16px;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s;
+  }
+  .team-pick-btn.active {
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  .team-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .mp-team-card {
+    background: #231e38;
+    border: 2px solid #372f54;
+    border-radius: 9px;
+    padding: 0.4rem 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 130px;
+    text-align: left;
+  }
+  .mp-team-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+  .mp-team-members {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  /* Party Speaker Banner */
+  .party-speaker-banner {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.22));
+    border: 1px solid #ec4899;
+    border-radius: 10px;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.86rem;
+    color: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+  }
+
+  /* Music-Themed Vinyl Countdown Timer */
+  .vinyl-timer-widget {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    background: #181528;
+    border: 1px solid #3b3060;
+    border-radius: 40px;
+    padding: 0.45rem 1.15rem;
+    margin: 0 auto 1rem auto;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .vinyl-timer-widget.urgent {
+    border-color: #ef4444;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+    animation: timerPulse 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes timerPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.03); }
+  }
+  .vinyl-disc-wrap {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  .vinyl-disc-spin {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #ec4899 0 7px, #110e1c 8px 11px, #241e38 12px 13px, #110e1c 14px 17px, #241e38 18px 19px, #0b0914 20px);
+    animation: vinylSpin 3.5s linear infinite;
+  }
+  .vinyl-timer-widget.paused .vinyl-disc-spin {
+    animation-play-state: paused;
+  }
+  @keyframes vinylSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .vinyl-progress-svg {
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    width: 50px;
+    height: 50px;
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+  .eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 22px;
+  }
+  .eq-bar {
+    width: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to top, #8b5cf6, #ec4899);
+    animation: eqBounce 0.75s ease-in-out infinite alternate;
+  }
+  .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+  .eq-bar:nth-child(3) { animation-delay: 0.36s; }
+  .eq-bar:nth-child(4) { animation-delay: 0.12s; }
+  .vinyl-timer-widget.paused .eq-bar {
+    animation-play-state: paused;
+    height: 5px !important;
+  }
+  .vinyl-timer-widget.urgent .eq-bar {
+    background: linear-gradient(to top, #f59e0b, #ef4444);
+  }
+  @keyframes eqBounce {
+    0% { height: 5px; }
+    100% { height: 22px; }
+  }
+  .vinyl-timer-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+    min-width: 54px;
+    text-align: center;
+  }
+  .vinyl-timer-widget.urgent .vinyl-timer-readout {
+    color: #f87171;
+  }
+
+  /* Bonus Guess Panel (Album & Release Year) */
+  .bonus-guess-panel {
+    background: #181528;
+    border: 1px solid #372f54;
+    border-radius: 10px;
+    padding: 0.85rem;
+    margin-top: 0.85rem;
+    text-align: left;
+  }
+  .bonus-guess-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #f472b6;
+    margin-bottom: 0.55rem;
+  }
+  .bonus-inputs-row {
+    display: grid;
+    grid-template-columns: 1.5fr 0.8fr auto;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .bonus-inputs-row input {
+    margin-bottom: 0;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.86rem;
+  }
+  .bonus-inputs-row button {
+    margin: 0;
+    padding: 0.52rem 0.85rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .bonus-status-line {
+    font-size: 0.78rem;
+    margin-top: 0.45rem;
+    min-height: 1rem;
+  }
+
+  /* Desktop Keyboard Shortcut Hint */
+  .shortcut-hint {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    margin: -0.65rem 0 0.9rem 0;
+  }
+
+  .streak-badge {
+    color: #fbbf24;
+    font-size: 0.85rem;
+    margin-left: 0.35rem;
+  }
+
+  /* Clickable Vinyl Pause/Resume Center */
+  .vinyl-disc-wrap.can-pause {
+    cursor: pointer;
+  }
+  .vinyl-pause-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(17, 14, 28, 0.35);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 900;
+    opacity: 0.85;
+    transition: background 0.15s, opacity 0.15s, transform 0.15s;
+    pointer-events: none;
+  }
+  .vinyl-disc-wrap.can-pause:hover .vinyl-pause-overlay {
+    background: rgba(236, 72, 153, 0.72);
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  .vinyl-timer-widget.paused .vinyl-pause-overlay {
+    background: rgba(236, 72, 153, 0.88);
+    opacity: 1;
+  }
+  .paused-overlay-banner {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(236, 72, 153, 0.2));
+    border: 1px solid #f59e0b;
+    color: #fde68a;
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  /* Tier Vote Badge */
+  .tier-btn {
+    position: relative;
+  }
+  .tier-vote-badge {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    background: #8b5cf6;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 0.1rem 0.35rem;
+    border-radius: 10px;
+    border: 1px solid #c4b5fd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+  .tier-btn.my-vote {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 8px rgba(139, 92, 246, 0.55);
+  }
+
+  /* Points Breakdown Pills */
+  .points-breakdown-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0.45rem 0 0.65rem 0;
+  }
+  .pts-pill {
+    background: rgba(21, 19, 34, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 12px;
+  }
+  .pts-pill.speed { border-color: #38bdf8; color: #bae6fd; }
+  .pts-pill.streak { border-color: #fbbf24; color: #fef08a; }
+
+  /* Kickable Player Name & 2-Step Confirmation Modal */
+  .kickable-name {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0.05rem 0.25rem;
+    transition: background 0.15s, color 0.15s;
+  }
+  .kickable-name:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5 !important;
+    text-decoration: underline;
+  }
+  .kick-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 8, 18, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    padding: 1rem;
+  }
+  .kick-modal-backdrop.open {
+    display: flex;
+  }
+  .kick-modal-card {
+    background: #231e38;
+    border: 2px solid #ef4444;
+    border-radius: 12px;
+    padding: 1.35rem 1.5rem;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    animation: popIn 0.18s ease;
+  }
+  .kick-modal-card h3 {
+    margin: 0 0 0.45rem 0;
+    color: #fca5a5;
+    font-size: 1.1rem;
+  }
+  .kick-modal-card p {
+    margin: 0 0 1.1rem 0;
+    color: #cbd5e1;
+    font-size: 0.88rem;
+  }
+  .kick-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  .btn-danger {
+    background: #ef4444;
+    color: #fff;
+  }
+  .btn-danger:hover {
+    background: #dc2626;
+  }
+
+  @media (max-width: 700px) {
+    #top-banner {
+      padding: 0.55rem 0.75rem;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .banner-left {
+      gap: 0.5rem;
+    }
+    .banner-title {
+      font-size: 0.95rem;
+    }
+    .arcade-home-btn {
+      position: static;
+      transform: none;
+      padding: 0.32rem 0.7rem;
+      font-size: 0.78rem;
+    }
+    .arcade-home-btn:hover {
+      transform: translateY(-1px);
+    }
+    .banner-artists-container {
+      width: 100%;
+      justify-content: flex-end;
+    }
+    .layout {
+      padding: 0.85rem 0.65rem;
+      gap: 1.25rem;
+    }
+    .card {
+      padding: 1.15rem 0.9rem;
+    }
+    .sidebar {
+      padding: 1rem 0.85rem;
+    }
+    .selection-columns { grid-template-columns: 1fr; }
+    .stats {
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+      padding: 0.6rem 0.75rem;
+    }
+    .tier-container {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+    .tier-btn {
+      padding: 0.55rem 0.15rem;
+      min-height: 46px;
+    }
+    .action-row {
+      flex-wrap: wrap;
+    }
+    .action-row button, #submit-btn {
+      flex: 1 1 140px;
+      min-height: 44px;
+    }
+    input[type="text"], select {
+      font-size: 16px !important;
+      min-height: 42px;
+    }
+    .bonus-inputs-row {
+      grid-template-columns: 1fr;
+    }
+    .shortcut-hint {
+      display: none;
+    }
+    .floating-tracks-window {
+      width: 92vw !important;
+      left: 4vw !important;
+      right: 4vw !important;
+    }
+    .tracks-window-grid { grid-template-columns: 1fr; }
+    .custom-songs-sublist {
+      right: auto;
+      left: 0;
+      top: 100%;
+    }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+
+<canvas id="celebration-canvas"></canvas>
+
+<div id="custom-hover-tooltip"></div>
+
+<div id="kick-modal-backdrop" class="kick-modal-backdrop">
+  <div class="kick-modal-card">
+    <h3>Kick Player?</h3>
+    <p id="kick-modal-text">Are you sure you want to remove this player from the room?</p>
+    <div class="kick-modal-actions">
+      <button id="kick-cancel-btn" class="secondary">Cancel</button>
+      <button id="kick-confirm-btn" class="btn-danger">Confirm Kick</button>
+    </div>
+  </div>
+</div>
+
+<div id="top-banner">
+  <div class="banner-left">
+    <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
+    <span class="banner-title">🎵 Snippet Guesser</span>
+  </div>
+
+  <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
+  
+  <div class="banner-artists-container" id="banner-artists-container">
+    <span class="banner-artists" id="banner-artists-content">None selected</span>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="game-container">
+    <div class="card">
+      
+      <div id="home-view">
+        <div class="mode-switcher">
+          <button id="mode-solo-btn" class="mode-switch-btn active">👤 Solo</button>
+          <button id="mode-mp-btn" class="mode-switch-btn">🌐 Multiplayer (P2P)</button>
+        </div>
+
+        <div id="mp-lobby-panel" class="mp-lobby-panel" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; flex-wrap:wrap; gap:0.4rem;">
+            <strong style="color:#f472b6; font-size:0.95rem;">🌐 Peer-to-Peer Room</strong>
+            <span id="mp-status-pill" class="mp-status-pill" style="display:none;">Connected</span>
+          </div>
+
+          <div id="mp-setup-controls">
+            <div class="mp-row" style="margin-bottom:0.6rem;">
+              <input type="text" id="mp-name-input" placeholder="Your display name..." maxlength="20" />
+              <button id="mp-host-btn" style="margin:0;">Host Room</button>
+            </div>
+            <div class="mp-row">
+              <input type="text" id="mp-join-code-input" placeholder="Enter 4-letter room code..." maxlength="8" style="text-transform:uppercase;" />
+              <button id="mp-join-btn" class="secondary" style="margin:0;">Join Room</button>
+            </div>
+          </div>
+
+          <div id="mp-connected-controls" style="display:none;">
+            <div class="mp-row" style="justify-content:space-between; margin-bottom:0.65rem;">
+              <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                <span class="mp-code-badge">
+                  <span id="mp-room-code-display">----</span>
+                </span>
+                <button id="mp-copy-code-btn" class="small-btn">Copy Code</button>
+                <button id="mp-copy-link-btn" class="small-btn">Copy Invite Link</button>
+              </div>
+              <button id="mp-leave-btn" class="clear-history-btn">Leave Room</button>
+            </div>
+
+            <div id="mp-qr-wrap" class="mp-qr-wrap" style="display:none;">
+              <div id="mp-qr-box" class="mp-qr-box"></div>
+              <div class="mp-qr-info">
+                <strong style="color:#f472b6;">📱 Scan to Join on Phone</strong>
+                <span>Point a phone camera at this QR code or share the invite link to jump straight into this room.</span>
+                <div id="mp-invite-url-preview" class="mp-invite-url-preview"></div>
+              </div>
+            </div>
+
+            <div id="mp-host-options" style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.65rem;">
+              <div id="mp-host-mode-row" class="settings-row" style="font-size:0.84rem;">
+                <span style="color:#cbd5e1;">Multiplayer Rule:</span>
+                <select id="mp-game-mode-select" class="penalty-select">
+                  <option value="simultaneous" selected>Simultaneous (Everyone Guesses)</option>
+                  <option value="race">First to Guess Wins Round</option>
+                </select>
+              </div>
+              <div class="settings-row" style="font-size:0.84rem;">
+                <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+                  <input type="checkbox" id="mp-party-speaker-cb" />
+                  <span>🔊 Party Speaker Mode (Host-only audio)</span>
+                </label>
+              </div>
+              <div class="settings-row" style="font-size:0.84rem;">
+                <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+                  <input type="checkbox" id="mp-team-mode-cb" />
+                  <span>👥 Team Mode (Shared team scores)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="mp-team-picker-wrap" style="display:none;">
+              <div style="font-size:0.78rem; color:#9ca3af; font-weight:600;">Choose Your Team:</div>
+              <div id="mp-team-selector-bar" class="team-selector-bar"></div>
+            </div>
+
+            <div style="font-size:0.78rem; color:#9ca3af; font-weight:600;">Players in Room:</div>
+            <div id="mp-players-grid" class="mp-players-grid"></div>
+          </div>
+
+          <div id="mp-lobby-status" style="font-size:0.8rem; margin-top:0.5rem; min-height:1rem;"></div>
+        </div>
+
+        <div id="mp-guest-waiting-card" class="mp-guest-waiting" style="display:none;">
+          <h2 style="margin:0 0 0.4rem 0; font-size:1.15rem; color:#f472b6;">Waiting for Host...</h2>
+          <p style="margin:0; font-size:0.88rem; color:#9ca3af;">The host is picking artists and settings. The match will start automatically on your screen!</p>
+        </div>
+
+        <div id="host-pool-section">
+        <h1>Select Game Pool</h1>
+        <p style="margin-bottom: 0.5rem; color: #9ca3af; font-size: 0.95rem;">Pick full artist catalogs, click an artist name to pick specific albums, or add individual tracks:</p>
+        
+        <div class="selection-columns">
+          
+          <div class="col-box">
+            <div class="col-header">
+              <span class="col-title">Artists</span>
+              <div class="toggle-btns">
+                <button id="select-all-artists-btn" class="small-btn">All</button>
+                <button id="deselect-all-artists-btn" class="small-btn">None</button>
+              </div>
+            </div>
+
+            <div class="scroll-list" id="artist-checkbox-container"></div>
+
+            <div class="input-stacked">
+              <input type="text" id="add-artist-input" placeholder="Add full artist..." />
+              <button id="add-artist-btn" class="secondary">+ Add Artist</button>
+              <div id="add-artist-feedback" style="font-size:0.75rem; min-height:1rem;"></div>
+            </div>
+          </div>
+
+          <div class="col-box">
+            <div class="col-header">
+              <span class="col-title">Custom Songs</span>
+              <div class="toggle-btns">
+                <button id="select-all-songs-btn" class="small-btn">All</button>
+                <button id="deselect-all-songs-btn" class="small-btn">None</button>
+              </div>
+            </div>
+
+            <div class="scroll-list" id="song-checkbox-container">
+              <div id="no-custom-songs-msg" style="color: #9ca3af; font-size: 0.8rem; text-align: center; margin: auto;">
+                No custom songs added yet.
+              </div>
+            </div>
+
+            <div class="input-stacked">
+              <input type="text" id="add-song-name-input" placeholder="Song title..." />
+              <input type="text" id="add-song-artist-input" placeholder="Artist name..." />
+              <button id="add-song-btn" class="secondary">+ Add Song</button>
+              <div id="add-song-feedback" style="font-size:0.75rem; min-height:1rem;"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="settings-panel">
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+              <input type="checkbox" id="allow-repeats-cb" />
+              <span>Allow repeats across games</span>
+            </label>
+            <button id="clear-history-btn" class="clear-history-btn">Clear History</button>
+          </div>
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+              <input type="checkbox" id="penalize-wrong-cb" />
+              <span>Penalize wrong guesses</span>
+            </label>
+            <select id="wrong-penalty-select" class="penalty-select" title="Points deducted per wrong guess" disabled>
+              <option value="25">-25 pts</option>
+              <option value="50" selected>-50 pts</option>
+              <option value="100">-100 pts</option>
+              <option value="150">-150 pts</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+              <input type="checkbox" id="start-of-song-cb" />
+              <span>⏮️ Start-of-Song Mode (Always 0:00)</span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+              <input type="checkbox" id="streak-speed-cb" />
+              <span>🔥 Streak &amp; Speed Bonuses</span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+              <input type="checkbox" id="album-year-bonus-cb" />
+              <span>💿 Album &amp; Release Year Bonus (+150 ea)</span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <span>⏱️ Round Countdown Timer:</span>
+            <select id="round-timer-select" class="penalty-select">
+              <option value="0" selected>No Limit</option>
+              <option value="30">30 seconds</option>
+              <option value="45">45 seconds</option>
+              <option value="60">1 minute</option>
+              <option value="90">1 min 30 sec</option>
+              <option value="120">2 minutes</option>
+              <option value="180">3 minutes</option>
+              <option value="240">4 minutes</option>
+              <option value="300">5 minutes</option>
+            </select>
+          </div>
+          <div id="history-status" class="history-status-text">Saved played songs: 0</div>
+        </div>
+
+        <div class="high-scores-panel">
+          <div class="high-scores-header">
+            <span class="high-scores-title">🏆 High Scores</span>
+            <button id="clear-high-scores-btn" class="clear-history-btn">Reset</button>
+          </div>
+          <div id="home-high-scores-list" class="high-scores-list"></div>
+        </div>
+
+        <div id="pool-warning-container"></div>
+
+        <button id="start-game-btn" class="primary-action">Start Game</button>
+        <div id="home-status" class="message"></div>
+        </div>
+      </div>
+
+      <div id="game-view" style="display:none;">
+        <h1>Guess The Song</h1>
+
+        <div class="stats">
+          <span>Round: <span id="round-num">1</span> / <span id="total-rounds-num">5</span></span>
+          <span>Score: <span id="score-val">0</span><span id="streak-badge" class="streak-badge" style="display:none;"></span></span>
+          <span>Best: <span id="best-score-val">0</span></span>
+        </div>
+
+        <div id="vinyl-timer-widget" class="vinyl-timer-widget" style="display:none;">
+          <div id="vinyl-disc-btn" class="vinyl-disc-wrap" title="Pause / Resume Timer">
+            <div class="vinyl-disc-spin"></div>
+            <svg class="vinyl-progress-svg" viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="22" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"></circle>
+              <circle id="vinyl-progress-ring" cx="25" cy="25" r="22" fill="none" stroke="#ec4899" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="0"></circle>
+            </svg>
+            <div id="vinyl-pause-overlay" class="vinyl-pause-overlay">⏸</div>
+          </div>
+          <div class="eq-bars" aria-hidden="true">
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+            <div class="eq-bar"></div>
+          </div>
+          <div id="vinyl-timer-readout" class="vinyl-timer-readout">0:30</div>
+        </div>
+
+        <div id="paused-overlay-banner" class="paused-overlay-banner" style="display:none;">
+          ⏸️ Game Paused — Guessing, voting, and audio are locked until resumed.
+        </div>
+
+        <div id="mp-scoreboard" class="mp-scoreboard" style="display:none;"></div>
+
+        <div id="party-speaker-banner" class="party-speaker-banner" style="display:none;">
+          🔊 Party Speaker Mode — Audio is playing on the Host's device!
+        </div>
+
+        <div class="tier-container" id="tier-buttons"></div>
+        <div class="shortcut-hint">Shortcuts: Space = Play Snippet • Keys 1–9 = Select Duration</div>
+
+        <div class="action-row">
+          <button id="play-btn" class="primary-action">Play Snippet</button>
+          <button id="skip-btn" class="secondary">Skip Song</button>
+        </div>
+
+        <input type="text" id="guess-input" placeholder="Type song name (or click from album)..." list="song-list" autocomplete="off" />
+        <datalist id="song-list"></datalist>
+
+        <br />
+        <button id="submit-btn">Submit Guess</button>
+
+        <div id="bonus-guess-panel" class="bonus-guess-panel" style="display:none;">
+          <div class="bonus-guess-header">
+            <span>💿 Bonus Round Guesses (+150 pts each)</span>
+            <span id="bonus-penalty-note" style="font-size:0.74rem; color:#9ca3af;"></span>
+          </div>
+          <div class="bonus-inputs-row">
+            <input type="text" id="bonus-album-input" placeholder="Album name (optional)..." autocomplete="off" />
+            <input type="text" id="bonus-year-input" placeholder="Year (e.g. 2022)" maxlength="4" inputmode="numeric" autocomplete="off" />
+            <button id="submit-bonus-btn" class="secondary">Check Bonus</button>
+          </div>
+          <div id="bonus-status-line" class="bonus-status-line"></div>
+        </div>
+
+        <div id="feedback" class="message"></div>
+        <div id="correct-panel-container"></div>
+      </div>
+
+      <div id="game-over-view" style="display:none;" class="game-over-view">
+        <div class="score-badge">Match Complete</div>
+        <div id="new-high-score-badge" style="display:none;"><span class="new-high-score-pill">🏆 NEW HIGH SCORE!</span></div>
+        <h1 style="margin-bottom: 0.2rem;">Great Job!</h1>
+        <div class="big-score"><span id="final-score-val">0</span> <span class="score-total" id="final-score-denom">/ 5000</span></div>
+        <div id="final-score-rating" class="score-rating">Outstanding Swiftie Intuition!</div>
+        <div id="mp-final-leaderboard" class="mp-leaderboard" style="display:none;"></div>
+        
+        <div class="game-over-actions">
+          <button id="continue-game-btn" class="primary-action">Continue (Next Round) ➔</button>
+          <button id="return-home-btn" class="secondary">Return to Home Page</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button id="tab-explorer-btn" class="sidebar-tab-btn active">Music Explorer</button>
+      <button id="tab-guessed-btn" class="sidebar-tab-btn">Guessed Songs (<span id="guessed-count-badge">0</span>)</button>
+    </div>
+
+    <div id="sidebar-explorer-view" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="search-row">
+        <input type="text" id="sidebar-search-input" placeholder="Search artist..." />
+        <button id="sidebar-search-btn">Search</button>
+      </div>
+      <div class="quick-chips" id="quick-chips"></div>
+
+      <div class="explorer-results" id="explorer-content">
+        <div style="color: #9ca3af; text-align: center; margin-top: 1rem;">
+          Click an artist or search above to view albums and track lists.
+        </div>
+      </div>
+      <div class="sidebar-hint">Click any album to float tracks on screen!</div>
+    </div>
+
+    <div id="sidebar-guessed-view" style="display:none; flex-direction:column; flex:1; min-height:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem; gap:0.4rem;">
+        <div class="guessed-subtabs">
+          <button id="subtab-session-btn" class="subtab-pill active">This Session</button>
+          <button id="subtab-alltime-btn" class="subtab-pill">All-Time Stats</button>
+        </div>
+        <button id="clear-guessed-btn" class="clear-history-btn">Clear</button>
+      </div>
+      <div class="explorer-results" id="guessed-songs-content">
+        <div style="color: #9ca3af; text-align: center; margin-top: 1rem;">
+          No songs guessed yet this session.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TIERS = [
+  { duration: 0.1, points: 1000 },
+  { duration: 0.5, points: 800 },
+  { duration: 1.0, points: 650 },
+  { duration: 2.0, points: 500 },
+  { duration: 3.0, points: 400 },
+  { duration: 4.0, points: 300 },
+  { duration: 5.0, points: 200 },
+  { duration: 7.0, points: 120 },
+  { duration: 10.0, points: 80 },
+  { duration: 15.0, points: 40 },
+  { duration: 20.0, points: 20 },
+  { duration: 30.0, points: 10 }
+];
+
+let presetArtists = [
+  "Taylor Swift",
+  "Sabrina Carpenter",
+  "Ariana Grande",
+  "Noah Kahan",
+  "Gracie Abrams",
+  "Olivia Rodrigo",
+  "Harry Styles",
+  "twenty one pilots",
+  "Bruno Mars",
+  "Dolly Parton",
+  "Ed Sheeran",
+  "The Chainsmokers"
+];
+
+let customSongsList = [];
+let artistDisabledAlbums = {};
+let selectedArtistsState = new Set(presetArtists);
+let selectedCustomSongsState = new Set();
+
+let selectedArtists = [];
+let allSongs = [];
+let playedSongKeys = new Set();
+let gamePlaylist = [];
+let currentRoundIndex = 0;
+let currentScore = 0;
+let selectedTierIndex = 0;
+let highestTierUsedInRound = 0;
+let randomOffset = null;
+let roundOverTimeout = null;
+let sessionGuessedKeys = new Set();
+let sessionGuessedSongs = [];
+const HIGH_SCORES_STORAGE_KEY = "snippet_guesser_high_scores_v1";
+const SONG_STATS_STORAGE_KEY = "snippet_guesser_song_stats_v1";
+const SETTINGS_STORAGE_KEY = "snippet_guesser_settings_v1";
+const MP_NAME_STORAGE_KEY = "snippet_guesser_mp_name_v1";
+
+let mpRole = "solo"; // "solo" | "host" | "guest"
+let mpPeer = null;
+let mpSelfId = null;
+let mpRoomCode = "";
+let mpMode = "simultaneous"; // "simultaneous" | "race"
+let mpPartySpeaker = false;
+let mpTeamMode = false;
+let mpPlayers = [];
+let mpConnections = new Map();
+let mpHostConn = null;
+let mpRoundRevealed = false;
+let mpGuestRoundData = null;
+let mpSyncedArtists = [];
+let mpSyncedCustomSongs = [];
+let mpSyncedSettings = {
+  startOfSong: false,
+  streakSpeed: false,
+  albumYearBonus: false,
+  penalizeWrong: false,
+  wrongPenalty: 50,
+  roundTimerSec: 0
+};
+
+const TEAMS = [
+  { id: "pink", name: "Team Pink", color: "#ec4899" },
+  { id: "cyan", name: "Team Cyan", color: "#06b6d4" },
+  { id: "gold", name: "Team Gold", color: "#f59e0b" },
+  { id: "emerald", name: "Team Emerald", color: "#10b981" }
+];
+const SPEED_BONUSES = [150, 100, 60, 30, 10];
+
+let soloStreak = 0;
+let roundCorrectCount = 0;
+let roundBonusState = { albumWon: false, yearWon: false };
+let roundTimerInterval = null;
+let roundTimerRemaining = 0;
+let roundTimerTotal = 0;
+let isRoundPaused = false;
+let soloWrongSongs = new Set();
+let soloWrongAlbums = new Set();
+let soloWrongYears = new Set();
+let mpPlayerWrongMap = new Map(); // playerId -> { songs: Set, albums: Set, years: Set }
+let mpTierVotes = {}; // playerId -> tierIndex
+let pendingKickPlayerId = null;
+let highScores = [];
+let songStats = {};
+let guessedViewMode = "session";
+
+const audio = new Audio();
+audio.preload = "auto";
+audio.playsInline = true;
+audio.setAttribute("playsinline", "");
+let playTimeout = null;
+let snippetRafId = null;
+let snippetPlayToken = 0;
+
+const bannerArtistsContent = document.getElementById("banner-artists-content");
+const navHomeBtn = document.getElementById("nav-home-btn");
+const homeView = document.getElementById("home-view");
+const gameView = document.getElementById("game-view");
+const gameOverView = document.getElementById("game-over-view");
+const startGameBtn = document.getElementById("start-game-btn");
+const homeStatus = document.getElementById("home-status");
+const roundNum = document.getElementById("round-num");
+const totalRoundsNum = document.getElementById("total-rounds-num");
+const scoreVal = document.getElementById("score-val");
+const tierButtonsContainer = document.getElementById("tier-buttons");
+const playBtn = document.getElementById("play-btn");
+const skipBtn = document.getElementById("skip-btn");
+const submitBtn = document.getElementById("submit-btn");
+const guessInput = document.getElementById("guess-input");
+const songList = document.getElementById("song-list");
+const feedback = document.getElementById("feedback");
+const correctPanelContainer = document.getElementById("correct-panel-container");
+const poolWarningContainer = document.getElementById("pool-warning-container");
+
+const artistCheckboxContainer = document.getElementById("artist-checkbox-container");
+const songCheckboxContainer = document.getElementById("song-checkbox-container");
+const selectAllArtistsBtn = document.getElementById("select-all-artists-btn");
+const deselectAllArtistsBtn = document.getElementById("deselect-all-artists-btn");
+const selectAllSongsBtn = document.getElementById("select-all-songs-btn");
+const deselectAllSongsBtn = document.getElementById("deselect-all-songs-btn");
+const noCustomSongsMsg = document.getElementById("no-custom-songs-msg");
+
+const addArtistInput = document.getElementById("add-artist-input");
+const addArtistBtn = document.getElementById("add-artist-btn");
+const addArtistFeedback = document.getElementById("add-artist-feedback");
+const addSongNameInput = document.getElementById("add-song-name-input");
+const addSongArtistInput = document.getElementById("add-song-artist-input");
+const addSongBtn = document.getElementById("add-song-btn");
+const addSongFeedback = document.getElementById("add-song-feedback");
+
+const allowRepeatsCb = document.getElementById("allow-repeats-cb");
+const penalizeWrongCb = document.getElementById("penalize-wrong-cb");
+const wrongPenaltySelect = document.getElementById("wrong-penalty-select");
+const startOfSongCb = document.getElementById("start-of-song-cb");
+const streakSpeedCb = document.getElementById("streak-speed-cb");
+const albumYearBonusCb = document.getElementById("album-year-bonus-cb");
+const roundTimerSelect = document.getElementById("round-timer-select");
+const streakBadge = document.getElementById("streak-badge");
+const vinylTimerWidget = document.getElementById("vinyl-timer-widget");
+const vinylDiscBtn = document.getElementById("vinyl-disc-btn");
+const vinylPauseOverlay = document.getElementById("vinyl-pause-overlay");
+const vinylProgressRing = document.getElementById("vinyl-progress-ring");
+const vinylTimerReadout = document.getElementById("vinyl-timer-readout");
+const pausedOverlayBanner = document.getElementById("paused-overlay-banner");
+const kickModalBackdrop = document.getElementById("kick-modal-backdrop");
+const kickModalText = document.getElementById("kick-modal-text");
+const kickCancelBtn = document.getElementById("kick-cancel-btn");
+const kickConfirmBtn = document.getElementById("kick-confirm-btn");
+const partySpeakerBanner = document.getElementById("party-speaker-banner");
+const bonusGuessPanel = document.getElementById("bonus-guess-panel");
+const bonusPenaltyNote = document.getElementById("bonus-penalty-note");
+const bonusAlbumInput = document.getElementById("bonus-album-input");
+const bonusYearInput = document.getElementById("bonus-year-input");
+const submitBonusBtn = document.getElementById("submit-bonus-btn");
+const bonusStatusLine = document.getElementById("bonus-status-line");
+const clearHistoryBtn = document.getElementById("clear-history-btn");
+const historyStatus = document.getElementById("history-status");
+
+const finalScoreVal = document.getElementById("final-score-val");
+const finalScoreDenom = document.getElementById("final-score-denom");
+const finalScoreRating = document.getElementById("final-score-rating");
+const continueGameBtn = document.getElementById("continue-game-btn");
+const returnHomeBtn = document.getElementById("return-home-btn");
+
+const sidebarSearchInput = document.getElementById("sidebar-search-input");
+const sidebarSearchBtn = document.getElementById("sidebar-search-btn");
+const quickChips = document.getElementById("quick-chips");
+const explorerContent = document.getElementById("explorer-content");
+const tabExplorerBtn = document.getElementById("tab-explorer-btn");
+const tabGuessedBtn = document.getElementById("tab-guessed-btn");
+const sidebarExplorerView = document.getElementById("sidebar-explorer-view");
+const sidebarGuessedView = document.getElementById("sidebar-guessed-view");
+const guessedCountBadge = document.getElementById("guessed-count-badge");
+const guessedSongsContent = document.getElementById("guessed-songs-content");
+const clearGuessedBtn = document.getElementById("clear-guessed-btn");
+const subtabSessionBtn = document.getElementById("subtab-session-btn");
+const subtabAlltimeBtn = document.getElementById("subtab-alltime-btn");
+const homeHighScoresList = document.getElementById("home-high-scores-list");
+const clearHighScoresBtn = document.getElementById("clear-high-scores-btn");
+const bestScoreVal = document.getElementById("best-score-val");
+const newHighScoreBadge = document.getElementById("new-high-score-badge");
+
+const modeSoloBtn = document.getElementById("mode-solo-btn");
+const modeMpBtn = document.getElementById("mode-mp-btn");
+const mpLobbyPanel = document.getElementById("mp-lobby-panel");
+const mpStatusPill = document.getElementById("mp-status-pill");
+const mpSetupControls = document.getElementById("mp-setup-controls");
+const mpConnectedControls = document.getElementById("mp-connected-controls");
+const mpNameInput = document.getElementById("mp-name-input");
+const mpHostBtn = document.getElementById("mp-host-btn");
+const mpJoinCodeInput = document.getElementById("mp-join-code-input");
+const mpJoinBtn = document.getElementById("mp-join-btn");
+const mpRoomCodeDisplay = document.getElementById("mp-room-code-display");
+const mpCopyCodeBtn = document.getElementById("mp-copy-code-btn");
+const mpCopyLinkBtn = document.getElementById("mp-copy-link-btn");
+const mpQrWrap = document.getElementById("mp-qr-wrap");
+const mpQrBox = document.getElementById("mp-qr-box");
+const mpInviteUrlPreview = document.getElementById("mp-invite-url-preview");
+const mpLeaveBtn = document.getElementById("mp-leave-btn");
+const mpHostOptions = document.getElementById("mp-host-options");
+const mpHostModeRow = document.getElementById("mp-host-mode-row");
+const mpGameModeSelect = document.getElementById("mp-game-mode-select");
+const mpPartySpeakerCb = document.getElementById("mp-party-speaker-cb");
+const mpTeamModeCb = document.getElementById("mp-team-mode-cb");
+const mpTeamPickerWrap = document.getElementById("mp-team-picker-wrap");
+const mpTeamSelectorBar = document.getElementById("mp-team-selector-bar");
+const mpPlayersGrid = document.getElementById("mp-players-grid");
+const mpLobbyStatus = document.getElementById("mp-lobby-status");
+const mpGuestWaitingCard = document.getElementById("mp-guest-waiting-card");
+const hostPoolSection = document.getElementById("host-pool-section");
+const mpScoreboard = document.getElementById("mp-scoreboard");
+const mpFinalLeaderboard = document.getElementById("mp-final-leaderboard");
+
+let activeFloatingWindow = null;
+let isBannerDropdownPinned = false;
+
+const hoverTooltip = document.getElementById("custom-hover-tooltip");
+let tooltipTimer = null;
+
+function setupHoverTooltip(element, headingText, subtitleText) {
+  element.addEventListener("mouseenter", (e) => {
+    clearTimeout(tooltipTimer);
+    tooltipTimer = setTimeout(() => {
+      let content = `<strong>${headingText}</strong>`;
+      if (subtitleText) {
+        content += `<span>${subtitleText}</span>`;
+      }
+      hoverTooltip.innerHTML = content;
+      hoverTooltip.style.display = "block";
+      
+      const x = Math.min(window.innerWidth - 350, e.clientX + 14);
+      const y = Math.min(window.innerHeight - 80, e.clientY + 14);
+      hoverTooltip.style.left = `${x}px`;
+      hoverTooltip.style.top = `${y}px`;
+    }, 500);
+  });
+
+  element.addEventListener("mouseleave", () => {
+    clearTimeout(tooltipTimer);
+    hoverTooltip.style.display = "none";
+  });
+}
+
+const canvas = document.getElementById("celebration-canvas");
+const ctx = canvas.getContext("2d");
+let particles = [];
+let animFrame = null;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function launchCelebration() {
+  cancelAnimationFrame(animFrame);
+  particles = [];
+  const colors = ["#f472b6", "#ec4899", "#34d399", "#60a5fa", "#fbbf24", "#a78bfa"];
+  
+  for (let i = 0; i < 120; i++) {
+    particles.push({
+      x: canvas.width / 2,
+      y: canvas.height * 0.45,
+      vx: (Math.random() - 0.5) * 16,
+      vy: (Math.random() - 0.7) * 18,
+      size: Math.random() * 8 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1,
+      decay: Math.random() * 0.012 + 0.008,
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 8
+    });
+  }
+
+  function renderParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.35;
+      p.alpha -= p.decay;
+      p.rotation += p.rotSpeed;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      ctx.restore();
+    });
+
+    particles = particles.filter(p => p.alpha > 0);
+    if (particles.length > 0) {
+      animFrame = requestAnimationFrame(renderParticles);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  renderParticles();
+}
+
+function jsonp(url) {
+  return new Promise((resolve) => {
+    const callbackName = "cb_" + Math.random().toString(36).substring(2, 9);
+    const script = document.createElement("script");
+    const sep = url.includes("?") ? "&" : "?";
+    
+    window[callbackName] = function(data) {
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      resolve(data);
+    };
+
+    script.src = `${url}${sep}callback=${callbackName}`;
+    script.onerror = () => {
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      resolve(null);
+    };
+    document.body.appendChild(script);
+  });
+}
+
+function getBaseSongKey(str) {
+  if (!str) return "";
+  let base = str
+    .replace(/\(.*?\)/g, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/\s+-\s+.*$/, '')
+    .trim();
+  if (!base) base = str;
+  return base.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+async function verifyArtistExists(name) {
+  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=musicArtist&limit=5`);
+  if (!data || !data.results || data.results.length === 0) return null;
+
+  const cleanInput = name.trim().toLowerCase();
+  const match = data.results.find(a => a.artistName && a.artistName.toLowerCase() === cleanInput) || data.results[0];
+  return match;
+}
+
+function loadHighScores() {
+  try {
+    const raw = localStorage.getItem(HIGH_SCORES_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    highScores = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    highScores = [];
+  }
+}
+
+function saveHighScores() {
+  try {
+    localStorage.setItem(HIGH_SCORES_STORAGE_KEY, JSON.stringify(highScores));
+  } catch (e) {}
+}
+
+function getBestScoreValue() {
+  if (highScores.length === 0) return 0;
+  return Math.max(...highScores.map(h => h.score));
+}
+
+function renderHighScoresUI() {
+  const best = getBestScoreValue();
+  if (bestScoreVal) bestScoreVal.innerText = best;
+
+  if (!homeHighScoresList) return;
+  if (highScores.length === 0) {
+    homeHighScoresList.innerHTML = `<div style="color:#9ca3af; font-size:0.78rem;">No high scores recorded yet. Play a match!</div>`;
+    return;
+  }
+
+  homeHighScoresList.innerHTML = highScores.map((entry, idx) => `
+    <div class="high-score-row ${idx === 0 ? 'top-rank' : ''}">
+      <span><strong>#${idx + 1}</strong> ${entry.score} / ${entry.maxScore} (${entry.pct}%)</span>
+      <span style="color:#9ca3af; font-size:0.74rem;">${entry.date}</span>
+    </div>
+  `).join("");
+}
+
+function recordHighScore(score, maxScore) {
+  const prevBest = getBestScoreValue();
+  const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+  const dateStr = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  highScores.push({ score, maxScore, pct, date: dateStr });
+  highScores.sort((a, b) => b.score - a.score || b.pct - a.pct);
+  highScores = highScores.slice(0, 5);
+  saveHighScores();
+  renderHighScoresUI();
+  return score > 0 && score > prevBest;
+}
+
+if (clearHighScoresBtn) {
+  clearHighScoresBtn.addEventListener("click", () => {
+    highScores = [];
+    saveHighScores();
+    renderHighScoresUI();
+  });
+}
+
+function rebuildSongDatalist() {
+  songList.innerHTML = "";
+  allSongs.forEach(song => {
+    if (sessionGuessedKeys.has(song.trackKey)) return;
+    const opt = document.createElement("option");
+    opt.value = song.trackName;
+    songList.appendChild(opt);
+  });
+}
+
+function loadSongStats() {
+  try {
+    const raw = localStorage.getItem(SONG_STATS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    songStats = (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) {
+    songStats = {};
+  }
+}
+
+function saveSongStats() {
+  try {
+    localStorage.setItem(SONG_STATS_STORAGE_KEY, JSON.stringify(songStats));
+  } catch (e) {}
+}
+
+function getOrCreateSongStat(track) {
+  const key = track.trackKey;
+  if (!songStats[key]) {
+    songStats[key] = {
+      trackKey: key,
+      trackName: track.trackName,
+      artistName: track.artistName,
+      guessed: 0,
+      wrong: 0,
+      skipped: 0
+    };
+  }
+  return songStats[key];
+}
+
+function getSongAccuracyInfo(trackKey) {
+  const s = songStats[trackKey];
+  if (!s) return { guessed: 0, wrong: 0, skipped: 0, total: 0, pct: 0, cls: "acc-mid" };
+  const total = s.guessed + s.wrong + s.skipped;
+  const pct = total > 0 ? Math.round((s.guessed / total) * 100) : 0;
+  const cls = pct >= 75 ? "acc-high" : (pct >= 40 ? "acc-mid" : "acc-low");
+  return { guessed: s.guessed, wrong: s.wrong, skipped: s.skipped, total, pct, cls };
+}
+
+function recordSongOutcome(track, outcome) {
+  const stat = getOrCreateSongStat(track);
+  if (outcome === "guessed") stat.guessed += 1;
+  else if (outcome === "wrong") stat.wrong += 1;
+  else if (outcome === "skipped") stat.skipped += 1;
+  saveSongStats();
+  renderGuessedSongsPanel();
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.penalizeWrong === "boolean") penalizeWrongCb.checked = parsed.penalizeWrong;
+      if (parsed.wrongPenaltyAmount) wrongPenaltySelect.value = String(parsed.wrongPenaltyAmount);
+      if (typeof parsed.startOfSong === "boolean") startOfSongCb.checked = parsed.startOfSong;
+      if (typeof parsed.streakSpeed === "boolean") streakSpeedCb.checked = parsed.streakSpeed;
+      if (typeof parsed.albumYearBonus === "boolean") albumYearBonusCb.checked = parsed.albumYearBonus;
+      if (typeof parsed.roundTimerSec === "number") roundTimerSelect.value = String(parsed.roundTimerSec);
+    }
+  } catch (e) {}
+  wrongPenaltySelect.disabled = !penalizeWrongCb.checked;
+}
+
+function getActiveSettings() {
+  if (mpRole === "guest") return mpSyncedSettings;
+  return {
+    penalizeWrong: penalizeWrongCb.checked,
+    wrongPenalty: parseInt(wrongPenaltySelect.value, 10) || 50,
+    startOfSong: startOfSongCb.checked,
+    streakSpeed: streakSpeedCb.checked,
+    albumYearBonus: albumYearBonusCb.checked,
+    roundTimerSec: parseInt(roundTimerSelect.value, 10) || 0
+  };
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+      penalizeWrong: penalizeWrongCb.checked,
+      wrongPenaltyAmount: parseInt(wrongPenaltySelect.value, 10) || 50,
+      startOfSong: startOfSongCb.checked,
+      streakSpeed: streakSpeedCb.checked,
+      albumYearBonus: albumYearBonusCb.checked,
+      roundTimerSec: parseInt(roundTimerSelect.value, 10) || 0
+    }));
+  } catch (e) {}
+  if (mpRole === "host") broadcastHostLobbyState();
+}
+
+penalizeWrongCb.addEventListener("change", () => {
+  wrongPenaltySelect.disabled = !penalizeWrongCb.checked;
+  saveSettings();
+});
+wrongPenaltySelect.addEventListener("change", saveSettings);
+startOfSongCb.addEventListener("change", saveSettings);
+streakSpeedCb.addEventListener("change", saveSettings);
+albumYearBonusCb.addEventListener("change", saveSettings);
+roundTimerSelect.addEventListener("change", saveSettings);
+
+function renderGuessedSongsPanel() {
+  guessedCountBadge.innerText = sessionGuessedSongs.length;
+  clearGuessedBtn.innerText = guessedViewMode === "session" ? "Clear" : "Reset Stats";
+
+  const sourceList = guessedViewMode === "session"
+    ? sessionGuessedSongs
+    : Object.values(songStats);
+
+  if (sourceList.length === 0) {
+    const emptyMsg = guessedViewMode === "session"
+      ? "No songs guessed yet this session."
+      : "No song stats recorded yet. Play a round to start tracking!";
+    guessedSongsContent.innerHTML = `<div style="color: #9ca3af; text-align: center; margin-top: 1rem;">${emptyMsg}</div>`;
+    return;
+  }
+
+  // Group by artist preserving presetArtists order, then any extra artists
+  const grouped = new Map();
+  presetArtists.forEach(a => grouped.set(a.toLowerCase(), { displayName: a, songs: [] }));
+
+  sourceList.forEach(song => {
+    const key = song.artistName.toLowerCase();
+    if (!grouped.has(key)) {
+      grouped.set(key, { displayName: song.artistName, songs: [] });
+    }
+    grouped.get(key).songs.push(song);
+  });
+
+  guessedSongsContent.innerHTML = "";
+  grouped.forEach(group => {
+    if (group.songs.length === 0) return;
+    const box = document.createElement("div");
+    box.className = "guessed-artist-group";
+    const itemsHtml = group.songs.map(s => {
+      const info = getSongAccuracyInfo(s.trackKey);
+      const tooltip = `${info.guessed} correct, ${info.wrong} wrong, ${info.skipped} skipped`;
+      const ptsHtml = (guessedViewMode === "session" && typeof s.points === "number")
+        ? `<span class="guessed-song-pts">+${s.points}</span>`
+        : "";
+      const prefix = guessedViewMode === "session" ? "✓" : "♪";
+      return `
+        <div class="guessed-song-item" title="${tooltip}">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${prefix} ${s.trackName}</span>
+          <span class="guessed-song-meta">
+            ${ptsHtml}
+            <span class="song-stat-pill ${info.cls}">${info.guessed}× · ${info.pct}%</span>
+          </span>
+        </div>
+      `;
+    }).join("");
+    box.innerHTML = `
+      <div class="guessed-artist-header">
+        <span>${group.displayName}</span>
+        <span style="font-size:0.75rem; color:#9ca3af;">${group.songs.length}</span>
+      </div>
+      ${itemsHtml}
+    `;
+    guessedSongsContent.appendChild(box);
+  });
+}
+
+tabExplorerBtn.addEventListener("click", () => {
+  tabExplorerBtn.classList.add("active");
+  tabGuessedBtn.classList.remove("active");
+  sidebarExplorerView.style.display = "flex";
+  sidebarGuessedView.style.display = "none";
+});
+
+tabGuessedBtn.addEventListener("click", () => {
+  tabGuessedBtn.classList.add("active");
+  tabExplorerBtn.classList.remove("active");
+  sidebarGuessedView.style.display = "flex";
+  sidebarExplorerView.style.display = "none";
+  renderGuessedSongsPanel();
+});
+
+subtabSessionBtn.addEventListener("click", () => {
+  guessedViewMode = "session";
+  subtabSessionBtn.classList.add("active");
+  subtabAlltimeBtn.classList.remove("active");
+  renderGuessedSongsPanel();
+});
+
+subtabAlltimeBtn.addEventListener("click", () => {
+  guessedViewMode = "alltime";
+  subtabAlltimeBtn.classList.add("active");
+  subtabSessionBtn.classList.remove("active");
+  renderGuessedSongsPanel();
+});
+
+clearGuessedBtn.addEventListener("click", () => {
+  if (guessedViewMode === "session") {
+    sessionGuessedKeys.clear();
+    sessionGuessedSongs = [];
+    rebuildSongDatalist();
+  } else {
+    songStats = {};
+    saveSongStats();
+  }
+  renderGuessedSongsPanel();
+});
+
+loadHighScores();
+loadSongStats();
+loadSettings();
+renderHighScoresUI();
+renderGuessedSongsPanel();
+
+function updateHistoryUI() {
+  historyStatus.innerText = `Saved played songs: ${playedSongKeys.size}`;
+}
+
+clearHistoryBtn.addEventListener("click", () => {
+  playedSongKeys.clear();
+  updateHistoryUI();
+  poolWarningContainer.innerHTML = "";
+  clearHistoryBtn.innerText = "Cleared!";
+  setTimeout(() => {
+    clearHistoryBtn.innerText = "Clear History";
+  }, 1200);
+});
+
+function getHostActivePoolSnapshot() {
+  const checkedArtists = Array.from(document.querySelectorAll("#artist-checkbox-container input[type='checkbox']:checked")).map(cb => cb.value);
+  const checkedSongKeys = new Set(Array.from(document.querySelectorAll("#song-checkbox-container input[type='checkbox']:checked")).map(cb => cb.value));
+  const checkedCustomSongs = customSongsList
+    .filter(s => checkedSongKeys.has(s.trackKey))
+    .map(s => ({ trackKey: s.trackKey, trackName: s.trackName, artistName: s.artistName }));
+  const disabledSerialized = {};
+  Object.keys(artistDisabledAlbums).forEach(artist => {
+    if (artistDisabledAlbums[artist] && artistDisabledAlbums[artist].size > 0) {
+      disabledSerialized[artist] = Array.from(artistDisabledAlbums[artist]);
+    }
+  });
+  return { checkedArtists, checkedCustomSongs, disabledSerialized };
+}
+
+function renderQuickChips() {
+  quickChips.innerHTML = "";
+
+  let activeArtistsList = [];
+  let activeCustomList = [];
+  if (mpRole === "guest") {
+    activeArtistsList = mpSyncedArtists;
+    activeCustomList = mpSyncedCustomSongs;
+  } else {
+    const snap = getHostActivePoolSnapshot();
+    activeArtistsList = snap.checkedArtists;
+    activeCustomList = snap.checkedCustomSongs;
+  }
+
+  const activeSet = new Set(activeArtistsList);
+  activeCustomList.forEach(s => {
+    if (s.artistName) activeSet.add(s.artistName);
+  });
+
+  if (activeSet.size === 0) {
+    quickChips.innerHTML = `<span style="font-size: 0.75rem; color: #9ca3af; padding: 0.2rem;">No artists selected</span>`;
+    return;
+  }
+
+  activeSet.forEach(name => {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.innerText = name;
+    chip.addEventListener("click", () => {
+      sidebarSearchInput.value = name;
+      exploreArtist(name);
+    });
+    quickChips.appendChild(chip);
+  });
+}
+
+function updateTopBanner() {
+  let checkedArtists = [];
+  let checkedCustomSongs = [];
+  if (mpRole === "guest") {
+    checkedArtists = mpSyncedArtists;
+    checkedCustomSongs = mpSyncedCustomSongs;
+  } else {
+    const snap = getHostActivePoolSnapshot();
+    checkedArtists = snap.checkedArtists;
+    checkedCustomSongs = snap.checkedCustomSongs;
+    if (mpRole === "host") {
+      broadcastHostLobbyState();
+    }
+  }
+  const checkedSongsCount = checkedCustomSongs.length;
+  const totalCount = checkedArtists.length;
+
+  if (totalCount === 0 && checkedSongsCount === 0) {
+    bannerArtistsContent.innerHTML = "<strong>Active:</strong> None selected";
+  } else if (totalCount <= 5 && checkedSongsCount === 0) {
+    bannerArtistsContent.innerHTML = `<strong>Active:</strong> ${checkedArtists.join(", ")}`;
+  } else {
+    let listItemsHTML = checkedArtists.map(artist => `<div class="dropdown-item">✓ ${artist}</div>`).join("");
+    
+    if (checkedSongsCount > 0) {
+      const sublistItems = checkedCustomSongs.map(song => 
+        `<div class="sublist-item" title="${song.trackName} - ${song.artistName}">🎵 ${song.trackName} <span>(${song.artistName})</span></div>`
+      ).join("");
+
+      listItemsHTML += `
+        <div class="custom-songs-hover-wrap">
+          <div class="dropdown-item custom-songs-subtrigger">
+            <span>+ ${checkedSongsCount} custom song(s)</span>
+            <span style="font-size:0.7rem;">◀</span>
+          </div>
+          <div class="custom-songs-sublist">
+            <div class="dropdown-heading">Added Custom Songs</div>
+            ${sublistItems}
+          </div>
+        </div>
+      `;
+    }
+
+    const pillClass = isBannerDropdownPinned ? "active-artists-pill pinned" : "active-artists-pill";
+    const dropdownClass = isBannerDropdownPinned ? "active-artists-dropdown open" : "active-artists-dropdown";
+
+    bannerArtistsContent.innerHTML = `
+      <div id="active-artists-pill-btn" class="${pillClass}">
+        <span>${totalCount} Artists${checkedSongsCount > 0 ? ` + ${checkedSongsCount} Songs` : ''}</span>
+        <span style="font-size:0.7rem;">▾</span>
+      </div>
+      <div id="active-artists-dropdown-el" class="${dropdownClass}">
+        <div class="dropdown-heading">Active Library Pool</div>
+        ${listItemsHTML}
+      </div>
+    `;
+
+    const pillBtn = document.getElementById("active-artists-pill-btn");
+    if (pillBtn) {
+      pillBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        isBannerDropdownPinned = !isBannerDropdownPinned;
+        updateTopBanner();
+      });
+    }
+  }
+
+  renderQuickChips();
+}
+
+document.addEventListener("click", (e) => {
+  const bannerContainer = document.getElementById("banner-artists-container");
+  if (isBannerDropdownPinned && bannerContainer && !bannerContainer.contains(e.target)) {
+    isBannerDropdownPinned = false;
+    updateTopBanner();
+  }
+});
+
+function renderArtistCheckboxes() {
+  artistCheckboxContainer.innerHTML = "";
+  presetArtists.forEach(name => {
+    const label = document.createElement("div");
+    label.className = "check-item";
+    label.dataset.artistName = name.toLowerCase();
+    
+    const disabledSet = artistDisabledAlbums[name];
+    let subtitle = "Full catalog enabled";
+    if (disabledSet && disabledSet.size > 0) {
+      subtitle = `${disabledSet.size} album(s) disabled`;
+    }
+
+    const isChecked = selectedArtistsState.has(name);
+    label.innerHTML = `
+      <input type="checkbox" value="${name}" ${isChecked ? "checked" : ""} /> 
+      <span class="artist-label-text" title="Click to manage albums">${name}</span>
+    `;
+
+    const checkbox = label.querySelector("input");
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        selectedArtistsState.add(name);
+      } else {
+        selectedArtistsState.delete(name);
+      }
+      updateTopBanner();
+    });
+
+    const artistSpan = label.querySelector(".artist-label-text");
+    artistSpan.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openArtistAlbumManager(name);
+    });
+
+    setupHoverTooltip(artistSpan, name, subtitle);
+
+    artistCheckboxContainer.appendChild(label);
+  });
+  updateTopBanner();
+}
+
+async function openArtistAlbumManager(artistName) {
+  closeActiveFloatingWindow();
+  
+  const flyout = document.createElement("div");
+  flyout.className = "floating-tracks-window";
+  flyout.innerHTML = `
+    <div class="tracks-window-header">
+      <span>Manage Albums: ${artistName}</span>
+      <span class="close-btn">&times;</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+      <span style="font-size: 0.82rem; color: #9ca3af;">Check or uncheck albums:</span>
+      <div style="display: flex; gap: 0.4rem;">
+        <button id="enable-all-albums-btn" class="small-btn">Enable All</button>
+        <button id="disable-all-albums-btn" class="small-btn">Disable All</button>
+      </div>
+    </div>
+    <div class="tracks-window-grid" id="album-manager-grid">
+      <div style="color:#9ca3af; padding: 0.5rem; grid-column: 1 / -1;">Loading albums...</div>
+    </div>
+  `;
+
+  flyout.querySelector(".close-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    flyout.remove();
+  });
+  flyout.addEventListener("click", (e) => e.stopPropagation());
+
+  document.body.appendChild(flyout);
+  activeFloatingWindow = flyout;
+  flyout.style.width = "480px";
+  flyout.style.left = `${Math.max(10, (window.innerWidth - 480) / 2)}px`;
+  flyout.style.top = `${Math.max(10, (window.innerHeight - 400) / 2)}px`;
+
+  const artistData = await verifyArtistExists(artistName);
+  const gridArea = flyout.querySelector("#album-manager-grid");
+
+  if (!artistData) {
+    gridArea.innerHTML = `<div style="color:#f87171; padding: 0.5rem; grid-column: 1 / -1;">Could not locate artist on iTunes.</div>`;
+    return;
+  }
+
+  const albumData = await jsonp(`https://itunes.apple.com/lookup?id=${artistData.artistId}&entity=album&limit=60`);
+  if (!albumData || !albumData.results) {
+    gridArea.innerHTML = `<div style="color:#f87171; padding: 0.5rem; grid-column: 1 / -1;">Could not retrieve albums.</div>`;
+    return;
+  }
+
+  const albums = [];
+  const seenAlbums = new Set();
+  const secondaryKeywords = ['deluxe', 'remix', 'live', 'acoustic', 'karaoke', 'instrumental', 'edition', 'version', 'platinum', 'target', 'ep', 'reissue'];
+
+  albumData.results.forEach(item => {
+    if (item.collectionType === "Album" && item.collectionName) {
+      const clean = item.collectionName.toLowerCase();
+      if (!seenAlbums.has(clean)) {
+        seenAlbums.add(clean);
+        albums.push(item);
+      }
+    }
+  });
+
+  albums.sort((a, b) => {
+    const nameA = a.collectionName.toLowerCase();
+    const nameB = b.collectionName.toLowerCase();
+    const isSecA = secondaryKeywords.some(kw => nameA.includes(kw));
+    const isSecB = secondaryKeywords.some(kw => nameB.includes(kw));
+    if (isSecA && !isSecB) return 1;
+    if (!isSecA && isSecB) return -1;
+    return 0;
+  });
+
+  if (albums.length === 0) {
+    gridArea.innerHTML = `<div style="color:#9ca3af; padding: 0.5rem; grid-column: 1 / -1;">No albums found.</div>`;
+    return;
+  }
+
+  if (!artistDisabledAlbums[artistName]) {
+    artistDisabledAlbums[artistName] = new Set();
+  }
+  const disabledSet = artistDisabledAlbums[artistName];
+
+  function renderAlbumCheckboxesGrid() {
+    gridArea.innerHTML = "";
+    albums.forEach(album => {
+      const isEnabled = !disabledSet.has(album.collectionId);
+      const item = document.createElement("label");
+      item.className = "track-item";
+      item.style.display = "flex";
+      item.style.alignItems = "center";
+      item.style.gap = "0.5rem";
+      item.style.whiteSpace = "normal";
+      item.innerHTML = `
+        <input type="checkbox" ${isEnabled ? "checked" : ""} style="accent-color: #ec4899; cursor:pointer;" />
+        <span style="overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">💿 ${album.collectionName}</span>
+      `;
+
+      item.querySelector("input").addEventListener("change", (e) => {
+        if (e.target.checked) {
+          disabledSet.delete(album.collectionId);
+        } else {
+          disabledSet.add(album.collectionId);
+        }
+        renderArtistCheckboxes();
+      });
+
+      gridArea.appendChild(item);
+    });
+  }
+
+  renderAlbumCheckboxesGrid();
+
+  flyout.querySelector("#enable-all-albums-btn").addEventListener("click", () => {
+    disabledSet.clear();
+    renderAlbumCheckboxesGrid();
+    renderArtistCheckboxes();
+  });
+
+  flyout.querySelector("#disable-all-albums-btn").addEventListener("click", () => {
+    albums.forEach(album => disabledSet.add(album.collectionId));
+    renderAlbumCheckboxesGrid();
+    renderArtistCheckboxes();
+  });
+}
+
+function removeCustomSong(trackKey) {
+  customSongsList = customSongsList.filter(s => s.trackKey !== trackKey);
+  selectedCustomSongsState.delete(trackKey);
+  playedSongKeys.delete(trackKey);
+  renderSongCheckboxes();
+  updateHistoryUI();
+}
+
+function renderSongCheckboxes() {
+  songCheckboxContainer.innerHTML = "";
+  if (customSongsList.length === 0) {
+    songCheckboxContainer.appendChild(noCustomSongsMsg);
+    updateTopBanner();
+    return;
+  }
+
+  customSongsList.forEach(song => {
+    const row = document.createElement("div");
+    row.className = "song-row-item";
+
+    const isChecked = selectedCustomSongsState.has(song.trackKey);
+    const label = document.createElement("label");
+    label.className = "check-item";
+    label.innerHTML = `
+      <input type="checkbox" value="${song.trackKey}" ${isChecked ? "checked" : ""} /> 
+      <div class="song-details">
+        ${song.trackName} <span>(${song.artistName})</span>
+      </div>
+    `;
+    const cb = label.querySelector("input");
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        selectedCustomSongsState.add(song.trackKey);
+      } else {
+        selectedCustomSongsState.delete(song.trackKey);
+      }
+      updateTopBanner();
+    });
+
+    const detailsBox = label.querySelector(".song-details");
+    setupHoverTooltip(detailsBox, song.trackName, `Artist: ${song.artistName}`);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "delete-song-btn";
+    delBtn.title = "Delete custom song";
+    delBtn.innerText = "✕";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removeCustomSong(song.trackKey);
+    });
+
+    row.appendChild(label);
+    row.appendChild(delBtn);
+    songCheckboxContainer.appendChild(row);
+  });
+  updateTopBanner();
+}
+
+selectAllArtistsBtn.addEventListener("click", () => {
+  presetArtists.forEach(a => selectedArtistsState.add(a));
+  document.querySelectorAll("#artist-checkbox-container input[type='checkbox']").forEach(cb => cb.checked = true);
+  updateTopBanner();
+});
+deselectAllArtistsBtn.addEventListener("click", () => {
+  selectedArtistsState.clear();
+  document.querySelectorAll("#artist-checkbox-container input[type='checkbox']").forEach(cb => cb.checked = false);
+  updateTopBanner();
+});
+
+selectAllSongsBtn.addEventListener("click", () => {
+  customSongsList.forEach(s => selectedCustomSongsState.add(s.trackKey));
+  document.querySelectorAll("#song-checkbox-container input[type='checkbox']").forEach(cb => cb.checked = true);
+  updateTopBanner();
+});
+deselectAllSongsBtn.addEventListener("click", () => {
+  selectedCustomSongsState.clear();
+  document.querySelectorAll("#song-checkbox-container input[type='checkbox']").forEach(cb => cb.checked = false);
+  updateTopBanner();
+});
+
+async function handleAddCustomArtist() {
+  const rawName = addArtistInput.value.trim();
+  if (!rawName) return;
+
+  addArtistFeedback.className = "info";
+  addArtistFeedback.innerText = "Checking iTunes database...";
+  addArtistBtn.disabled = true;
+
+  try {
+    const artistData = await verifyArtistExists(rawName);
+
+    if (!artistData) {
+      addArtistFeedback.className = "wrong";
+      addArtistFeedback.innerText = `"${rawName}" not found on iTunes.`;
+      addArtistBtn.disabled = false;
+      return;
+    }
+
+    const officialName = artistData.artistName;
+    const exists = presetArtists.some(a => a.toLowerCase() === officialName.toLowerCase());
+
+    if (exists) {
+      addArtistFeedback.className = "info";
+      addArtistFeedback.innerText = "Artist already in list!";
+
+      const targetLabel = document.querySelector(
+        `#artist-checkbox-container .check-item[data-artist-name="${officialName.toLowerCase()}"]`
+      );
+
+      if (targetLabel) {
+        const checkbox = targetLabel.querySelector("input");
+        if (!checkbox.checked) {
+          checkbox.checked = true;
+          selectedArtistsState.add(checkbox.value);
+          updateTopBanner();
+        }
+
+        targetLabel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        targetLabel.classList.remove("highlight-pulse");
+        void targetLabel.offsetWidth;
+        targetLabel.classList.add("highlight-pulse");
+      }
+
+      addArtistInput.value = "";
+    } else {
+      presetArtists.push(officialName);
+      selectedArtistsState.add(officialName);
+      renderArtistCheckboxes();
+      addArtistFeedback.className = "correct";
+      addArtistFeedback.innerText = `Added "${officialName}"!`;
+      addArtistInput.value = "";
+    }
+  } catch (err) {
+    addArtistFeedback.className = "wrong";
+    addArtistFeedback.innerText = "Error verifying artist.";
+  }
+
+  addArtistBtn.disabled = false;
+}
+
+addArtistBtn.addEventListener("click", handleAddCustomArtist);
+addArtistInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleAddCustomArtist();
+});
+
+async function handleAddCustomSong() {
+  const songName = addSongNameInput.value.trim();
+  const artistName = addSongArtistInput.value.trim();
+  if (!songName || !artistName) {
+    addSongFeedback.className = "wrong";
+    addSongFeedback.innerText = "Please provide both song and artist.";
+    return;
+  }
+
+  addSongFeedback.className = "info";
+  addSongFeedback.innerText = "Locating track...";
+  addSongBtn.disabled = true;
+
+  try {
+    const query = `${songName} ${artistName}`;
+    const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=10`);
+
+    if (!data || !data.results || data.results.length === 0) {
+      addSongFeedback.className = "wrong";
+      addSongFeedback.innerText = "Song preview not found.";
+      addSongBtn.disabled = false;
+      return;
+    }
+
+    const cleanS = songName.toLowerCase();
+    const cleanA = artistName.toLowerCase();
+    const match = data.results.find(item => 
+      item.previewUrl && 
+      item.trackName.toLowerCase().includes(cleanS) && 
+      item.artistName.toLowerCase().includes(cleanA)
+    ) || data.results.find(item => item.previewUrl);
+
+    if (!match) {
+      addSongFeedback.className = "wrong";
+      addSongFeedback.innerText = "No preview available for this track.";
+      addSongBtn.disabled = false;
+      return;
+    }
+
+    const baseKey = getBaseSongKey(match.trackName);
+    const exists = customSongsList.some(s => s.trackKey === baseKey);
+
+    if (exists) {
+      addSongFeedback.className = "info";
+      addSongFeedback.innerText = `"${match.trackName}" is already added.`;
+    } else {
+      customSongsList.push({
+        trackKey: baseKey,
+        trackName: match.trackName,
+        artistName: match.artistName,
+        previewUrl: match.previewUrl,
+        collectionName: match.collectionName || "",
+        releaseYear: match.releaseDate ? String(match.releaseDate).slice(0, 4) : ""
+      });
+      selectedCustomSongsState.add(baseKey);
+
+      renderSongCheckboxes();
+      addSongFeedback.className = "correct";
+      addSongFeedback.innerText = `Added "${match.trackName}"!`;
+      
+      addSongNameInput.value = "";
+      addSongArtistInput.value = "";
+      addSongNameInput.focus();
+    }
+  } catch (err) {
+    addSongFeedback.className = "wrong";
+    addSongFeedback.innerText = "Error searching iTunes track.";
+  }
+
+  addSongBtn.disabled = false;
+}
+
+addSongBtn.addEventListener("click", handleAddCustomSong);
+addSongArtistInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleAddCustomSong();
+});
+
+renderArtistCheckboxes();
+renderSongCheckboxes();
+updateHistoryUI();
+
+function closeActiveFloatingWindow() {
+  if (activeFloatingWindow) {
+    activeFloatingWindow.remove();
+    activeFloatingWindow = null;
+  }
+  document.querySelectorAll(".album-item").forEach(el => el.classList.remove("selected"));
+}
+
+document.addEventListener("click", (e) => {
+  if (activeFloatingWindow && !activeFloatingWindow.contains(e.target)) {
+    closeActiveFloatingWindow();
+  }
+});
+
+async function exploreArtist(name) {
+  closeActiveFloatingWindow();
+  explorerContent.innerHTML = `<div style="color: #9ca3af; text-align: center; margin-top: 1rem;">Searching artist...</div>`;
+  
+  const customTracksForArtist = customSongsList.filter(s => s.artistName.toLowerCase() === name.toLowerCase());
+
+  const artistData = await verifyArtistExists(name);
+  if (!artistData && customTracksForArtist.length === 0) {
+    explorerContent.innerHTML = `<div style="color:#f87171; text-align:center; padding: 1rem;">Artist "${name}" was not found.</div>`;
+    return;
+  }
+
+  const canonicalName = artistData ? artistData.artistName : name;
+  const artistId = artistData ? artistData.artistId : null;
+
+  const isFullPreset = presetArtists.some(p => p.toLowerCase() === canonicalName.toLowerCase());
+  if (!isFullPreset && customTracksForArtist.length > 0) {
+    renderCustomArtistOnly(canonicalName, customTracksForArtist);
+    return;
+  }
+
+  explorerContent.innerHTML = `<div style="color: #9ca3af; text-align: center; margin-top: 1rem;">Loading albums for ${canonicalName}...</div>`;
+
+  const albumData = await jsonp(`https://itunes.apple.com/lookup?id=${artistId}&entity=album&limit=60`);
+  if (!albumData || !albumData.results) {
+    explorerContent.innerHTML = `<div style="color:#f87171; text-align:center;">Could not retrieve albums.</div>`;
+    return;
+  }
+
+  const albums = [];
+  const seenAlbums = new Set();
+  const secondaryKeywords = ['deluxe', 'remix', 'live', 'acoustic', 'karaoke', 'instrumental', 'edition', 'version', 'platinum', 'target', 'ep', 'reissue'];
+
+  albumData.results.forEach(item => {
+    if (item.collectionType === "Album" && item.collectionName) {
+      const clean = item.collectionName.toLowerCase();
+      if (!seenAlbums.has(clean)) {
+        seenAlbums.add(clean);
+        albums.push(item);
+      }
+    }
+  });
+
+  albums.sort((a, b) => {
+    const nameA = a.collectionName.toLowerCase();
+    const nameB = b.collectionName.toLowerCase();
+    const isSecA = secondaryKeywords.some(kw => nameA.includes(kw));
+    const isSecB = secondaryKeywords.some(kw => nameB.includes(kw));
+    if (isSecA && !isSecB) return 1;
+    if (!isSecA && isSecB) return -1;
+    return 0;
+  });
+
+  if (albums.length === 0) {
+    if (customTracksForArtist.length > 0) {
+      renderCustomArtistOnly(canonicalName, customTracksForArtist);
+    } else {
+      explorerContent.innerHTML = `<div style="color:#f87171; text-align:center;">No albums found for ${canonicalName}.</div>`;
+    }
+    return;
+  }
+
+  renderAlbumsList(canonicalName, albums);
+}
+
+function renderCustomArtistOnly(artistName, tracks) {
+  explorerContent.innerHTML = `
+    <div class="explorer-section-title">${artistName} - Custom Song</div>
+    <div id="albums-container"></div>
+  `;
+  const container = document.getElementById("albums-container");
+
+  const item = document.createElement("div");
+  item.className = "album-item";
+  item.innerHTML = `
+    <div class="album-name">🎵 ${artistName} (Custom Track)</div>
+    <div class="album-arrow">▶</div>
+  `;
+
+  item.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isAlreadySelected = item.classList.contains("selected");
+    closeActiveFloatingWindow();
+
+    if (!isAlreadySelected) {
+      item.classList.add("selected");
+      openFloatingCustomTracks(item, artistName, tracks);
+    }
+  });
+
+  container.appendChild(item);
+}
+
+function renderAlbumsList(artistName, albums) {
+  const disabledSet = artistDisabledAlbums[artistName] || new Set();
+
+  explorerContent.innerHTML = `
+    <div class="explorer-section-title">${artistName} - Albums</div>
+    <div id="albums-container"></div>
+  `;
+
+  const albumsContainer = document.getElementById("albums-container");
+  albums.forEach(album => {
+    const isEnabled = !disabledSet.has(album.collectionId);
+    const item = document.createElement("div");
+    item.className = "album-item";
+    if (!isEnabled) {
+      item.style.opacity = "0.5";
+    }
+
+    item.innerHTML = `
+      <div class="album-name">💿 ${album.collectionName} ${isEnabled ? '' : '<span style="font-size:0.75rem; color:#f87171;">(Disabled)</span>'}</div>
+      <div class="album-arrow">▶</div>
+    `;
+
+    item.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isAlreadySelected = item.classList.contains("selected");
+      closeActiveFloatingWindow();
+
+      if (!isAlreadySelected) {
+        item.classList.add("selected");
+        openFloatingTracks(item, album.collectionId, album.collectionName);
+      }
+    });
+
+    albumsContainer.appendChild(item);
+  });
+}
+
+function createFloatingWindowElement(triggerElement, title) {
+  const flyout = document.createElement("div");
+  flyout.className = "floating-tracks-window";
+  flyout.innerHTML = `
+    <div class="tracks-window-header">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:85%;">${title}</span>
+      <span class="close-btn">&times;</span>
+    </div>
+    <div class="tracks-window-grid">
+      <div style="color:#9ca3af; padding: 0.5rem; grid-column: 1 / -1;">Loading tracks...</div>
+    </div>
+  `;
+
+  flyout.querySelector(".close-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeActiveFloatingWindow();
+  });
+  flyout.addEventListener("click", (e) => e.stopPropagation());
+
+  document.body.appendChild(flyout);
+  activeFloatingWindow = flyout;
+
+  const rect = triggerElement.getBoundingClientRect();
+  const margin = 15;
+  const viewportWidth = window.innerWidth;
+  const availableRight = viewportWidth - (rect.right + margin);
+  const availableLeft = rect.left - margin;
+
+  let chosenWidth = 680;
+  let left = rect.right + margin + window.scrollX;
+
+  if (availableRight < 680) {
+    if (availableRight >= 480) {
+      chosenWidth = Math.min(availableRight - 15, 520);
+    } else if (availableLeft >= 680) {
+      chosenWidth = 680;
+      left = rect.left - 680 - margin + window.scrollX;
+    } else if (availableLeft >= 480) {
+      chosenWidth = 480;
+      left = rect.left - 480 - margin + window.scrollX;
+    } else {
+      chosenWidth = Math.min(viewportWidth - 30, 480);
+      left = (viewportWidth - chosenWidth) / 2 + window.scrollX;
+    }
+  }
+
+  flyout.style.width = `${chosenWidth}px`;
+  flyout.style.left = `${Math.max(10, left)}px`;
+
+  let top = rect.top + window.scrollY - 30;
+  if (rect.top + 380 > window.innerHeight) {
+    top = Math.max(10, window.innerHeight + window.scrollY - 400);
+  }
+  flyout.style.top = `${Math.max(10, top)}px`;
+
+  return flyout;
+}
+
+async function openFloatingTracks(triggerElement, collectionId, collectionName) {
+  const flyout = createFloatingWindowElement(triggerElement, collectionName);
+  const gridArea = flyout.querySelector(".tracks-window-grid");
+
+  const trackData = await jsonp(`https://itunes.apple.com/lookup?id=${collectionId}&entity=song`);
+
+  if (!trackData || !trackData.results) {
+    gridArea.innerHTML = `<div style="color: #f87171; padding: 0.5rem; grid-column: 1 / -1;">Could not load tracks.</div>`;
+    return;
+  }
+
+  const songs = trackData.results.filter(item => item.wrapperType === "track" && item.kind === "song");
+  if (songs.length === 0) {
+    gridArea.innerHTML = `<div style="color: #9ca3af; padding: 0.5rem; grid-column: 1 / -1;">No tracks found.</div>`;
+    return;
+  }
+
+  gridArea.innerHTML = "";
+  songs.forEach(song => {
+    const baseKey = getBaseSongKey(song.trackName);
+    const isGuessed = sessionGuessedKeys.has(baseKey);
+    const trackItem = document.createElement("div");
+    trackItem.className = "track-item" + (isGuessed ? " guessed" : "");
+    trackItem.dataset.trackKey = baseKey;
+    trackItem.title = isGuessed ? `${song.trackName} (Already guessed)` : song.trackName;
+    trackItem.innerText = `♪ ${song.trackName}`;
+    if (!isGuessed) {
+      trackItem.addEventListener("click", () => {
+        if (trackItem.classList.contains("guessed")) return;
+        guessInput.value = song.trackName;
+        guessInput.focus();
+      });
+    }
+    gridArea.appendChild(trackItem);
+  });
+}
+
+function openFloatingCustomTracks(triggerElement, artistName, tracks) {
+  const flyout = createFloatingWindowElement(triggerElement, `${artistName} (Custom Track)`);
+  const gridArea = flyout.querySelector(".tracks-window-grid");
+
+  gridArea.innerHTML = "";
+  tracks.forEach(song => {
+    const baseKey = song.trackKey || getBaseSongKey(song.trackName);
+    const isGuessed = sessionGuessedKeys.has(baseKey);
+    const trackItem = document.createElement("div");
+    trackItem.className = "track-item" + (isGuessed ? " guessed" : "");
+    trackItem.dataset.trackKey = baseKey;
+    trackItem.title = isGuessed ? `${song.trackName} (Already guessed)` : song.trackName;
+    trackItem.innerText = `♪ ${song.trackName}`;
+    if (!isGuessed) {
+      trackItem.addEventListener("click", () => {
+        if (trackItem.classList.contains("guessed")) return;
+        guessInput.value = song.trackName;
+        guessInput.focus();
+      });
+    }
+    gridArea.appendChild(trackItem);
+  });
+}
+
+sidebarSearchBtn.addEventListener("click", () => {
+  const query = sidebarSearchInput.value.trim();
+  if (query) exploreArtist(query);
+});
+sidebarSearchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const query = sidebarSearchInput.value.trim();
+    if (query) exploreArtist(query);
+  }
+});
+
+function getActiveVotingPlayerCount() {
+  return mpPlayers.filter(p => p.roundStatus === "guessing").length;
+}
+
+function getRequiredTierVotes() {
+  const active = getActiveVotingPlayerCount();
+  return Math.max(1, Math.ceil((2 * active) / 3));
+}
+
+function renderTierButtons() {
+  tierButtonsContainer.innerHTML = "";
+  const isVotingMode = (mpRole === "host" || mpRole === "guest") && mpPartySpeaker && !mpRoundRevealed;
+  const requiredVotes = isVotingMode ? getRequiredTierVotes() : 0;
+  const voteCounts = {};
+  if (isVotingMode) {
+    Object.values(mpTierVotes).forEach(tIdx => {
+      voteCounts[tIdx] = (voteCounts[tIdx] || 0) + 1;
+    });
+  }
+  const myVote = isVotingMode ? mpTierVotes[mpSelfId] : undefined;
+
+  TIERS.forEach((tier, index) => {
+    const btn = document.createElement("div");
+    let cls = "tier-btn" + (index === selectedTierIndex ? " active" : "");
+    if (isVotingMode && myVote === index) cls += " my-vote";
+    btn.className = cls;
+
+    const count = voteCounts[index] || 0;
+    const voteBadgeHtml = (isVotingMode && count > 0)
+      ? `<span class="tier-vote-badge">${count}/${requiredVotes}</span>`
+      : "";
+
+    btn.innerHTML = `
+      ${voteBadgeHtml}
+      <span class="time">${tier.duration}s</span>
+      <span class="pts">${tier.points}</span>
+    `;
+    btn.addEventListener("click", () => {
+      if (isRoundPaused || mpRoundRevealed) return;
+      if (isVotingMode) {
+        const me = mpPlayers.find(p => p.id === mpSelfId);
+        if (!me || me.roundStatus !== "guessing") return;
+        if (mpRole === "guest") {
+          if (mpHostConn && mpHostConn.open) {
+            mpHostConn.send({ type: "vote_tier", tierIndex: index });
+          }
+        } else {
+          handleHostTierVote(mpSelfId, index);
+        }
+        return;
+      }
+      selectedTierIndex = index;
+      if (selectedTierIndex > highestTierUsedInRound) {
+        highestTierUsedInRound = selectedTierIndex;
+      }
+      renderTierButtons();
+      playSnippet();
+    });
+    tierButtonsContainer.appendChild(btn);
+  });
+}
+
+async function fetchArtistTracks(artistName) {
+  const artistData = await verifyArtistExists(artistName);
+  if (!artistData) return [];
+
+  const albumData = await jsonp(`https://itunes.apple.com/lookup?id=${artistData.artistId}&entity=album&limit=60`);
+  if (!albumData || !albumData.results) return [];
+
+  const disabledSet = artistDisabledAlbums[artistName] || new Set();
+  const allowedAlbumIds = new Set();
+  albumData.results.forEach(item => {
+    if (item.collectionType === "Album" && item.collectionId) {
+      if (!disabledSet.has(item.collectionId)) {
+        allowedAlbumIds.add(item.collectionId);
+      }
+    }
+  });
+
+  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=200`);
+  const tracks = [];
+  const seenBaseKeys = new Set();
+  
+  if (data && data.results) {
+    data.results.forEach(item => {
+      if (item.trackName && item.previewUrl) {
+        if (allowedAlbumIds.size > 0 && item.collectionId && !allowedAlbumIds.has(item.collectionId)) {
+          return;
+        }
+        const baseKey = getBaseSongKey(item.trackName);
+        if (!seenBaseKeys.has(baseKey)) {
+          seenBaseKeys.add(baseKey);
+          tracks.push({
+            trackKey: baseKey,
+            trackName: item.trackName,
+            artistName: item.artistName,
+            previewUrl: item.previewUrl,
+            collectionName: item.collectionName || "",
+            releaseYear: item.releaseDate ? String(item.releaseDate).slice(0, 4) : ""
+          });
+        }
+      }
+    });
+  }
+  return tracks;
+}
+
+async function startLoadingGame() {
+  closeActiveFloatingWindow();
+  poolWarningContainer.innerHTML = "";
+  const artistCbs = document.querySelectorAll("#artist-checkbox-container input[type='checkbox']:checked");
+  const songCbs = document.querySelectorAll("#song-checkbox-container input[type='checkbox']:checked");
+  
+  selectedArtists = Array.from(artistCbs).map(cb => cb.value);
+  const selectedSongKeys = new Set(Array.from(songCbs).map(cb => cb.value));
+
+  if (selectedArtists.length === 0 && selectedSongKeys.size === 0) {
+    homeStatus.className = "message wrong";
+    homeStatus.innerText = "Please select at least one artist or custom song.";
+    return;
+  }
+
+  homeStatus.className = "message info";
+  homeStatus.innerText = "Fetching library tracks...";
+  startGameBtn.disabled = true;
+
+  try {
+    const artistResults = await Promise.all(selectedArtists.map(artist => fetchArtistTracks(artist)));
+    const selectedCustomSongs = customSongsList.filter(s => selectedSongKeys.has(s.trackKey));
+
+    const uniqueMap = new Map();
+    artistResults.flat().concat(selectedCustomSongs).forEach(track => {
+      if (!uniqueMap.has(track.trackKey)) {
+        uniqueMap.set(track.trackKey, track);
+      }
+    });
+    allSongs = Array.from(uniqueMap.values());
+
+    if (allSongs.length === 0) {
+      homeStatus.className = "message wrong";
+      homeStatus.innerText = "No songs found for selection (check album filters).";
+      startGameBtn.disabled = false;
+      return;
+    }
+
+    rebuildSongDatalist();
+
+    prepareMatchStart();
+  } catch (err) {
+    homeStatus.className = "message wrong";
+    homeStatus.innerText = "An error occurred loading songs.";
+    startGameBtn.disabled = false;
+  }
+}
+
+function shuffle(arr) {
+  return arr.slice().sort(() => Math.random() - 0.5);
+}
+
+function prepareMatchStart() {
+  const allowRepeats = allowRepeatsCb.checked;
+  const unplayedPool = allSongs.filter(song => !playedSongKeys.has(song.trackKey));
+
+  if (!allowRepeats && unplayedPool.length === 0) {
+    poolWarningContainer.innerHTML = `
+      <div class="pool-warning-box">
+        <strong>You have played every single song in your pool!</strong>
+        <span>Would you like to reset history and start a new cycle?</span>
+        <div class="pool-warning-actions">
+          <button class="primary-action" onclick="resetAndStartMatch(5)">Reset & Play</button>
+        </div>
+      </div>
+    `;
+    startGameBtn.disabled = false;
+    homeStatus.innerText = "";
+    return;
+  }
+
+  if (!allowRepeats && unplayedPool.length < 5) {
+    const count = unplayedPool.length;
+    poolWarningContainer.innerHTML = `
+      <div class="pool-warning-box">
+        <strong>Only ${count} unplayed song${count > 1 ? 's' : ''} left in this cycle!</strong>
+        <span>To avoid repeats, play a mini-match of ${count}, or reset history for a full 5-round match:</span>
+        <div class="pool-warning-actions">
+          <button class="secondary" onclick="executeStartMatch(${count})">Play Remaining (${count})</button>
+          <button class="primary-action" onclick="resetAndStartMatch(5)">Reset Cycle (5)</button>
+        </div>
+      </div>
+    `;
+    startGameBtn.disabled = false;
+    homeStatus.innerText = "";
+    return;
+  }
+
+  executeStartMatch(5);
+}
+
+window.resetAndStartMatch = function(count) {
+  playedSongKeys.clear();
+  updateHistoryUI();
+  poolWarningContainer.innerHTML = "";
+  executeStartMatch(count);
+};
+
+/* ========== P2P MULTIPLAYER (PeerJS / WebRTC) ========== */
+function getSavedMpName() {
+  try {
+    return localStorage.getItem(MP_NAME_STORAGE_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function saveMpName(name) {
+  try {
+    localStorage.setItem(MP_NAME_STORAGE_KEY, name);
+  } catch (e) {}
+}
+
+mpNameInput.value = getSavedMpName();
+mpNameInput.addEventListener("input", () => saveMpName(mpNameInput.value.trim()));
+
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+function getInviteUrl(code) {
+  try {
+    if (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http")) {
+      return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
+    }
+  } catch (e) {}
+  return `?room=${encodeURIComponent(code)}`;
+}
+
+function renderHostQrCode(code) {
+  const url = getInviteUrl(code);
+  mpInviteUrlPreview.innerText = url;
+  mpQrBox.innerHTML = "";
+  if (typeof qrcode !== "undefined") {
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      mpQrBox.innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
+      mpQrWrap.style.display = "flex";
+      return;
+    } catch (e) {}
+  }
+  mpQrWrap.style.display = "none";
+}
+
+function getPlayerDisplayName() {
+  const raw = mpNameInput.value.trim();
+  return raw || (mpRole === "host" ? "Host" : "Player");
+}
+
+function setMpLobbyStatus(msg, cls = "info") {
+  mpLobbyStatus.className = cls;
+  mpLobbyStatus.innerText = msg;
+}
+
+function getTeamObj(teamId) {
+  return TEAMS.find(t => t.id === teamId) || TEAMS[0];
+}
+
+function pickBalancedTeamId() {
+  const counts = {};
+  TEAMS.slice(0, 2).forEach(t => counts[t.id] = 0);
+  mpPlayers.forEach(p => {
+    if (p.teamId && counts[p.teamId] !== undefined) counts[p.teamId]++;
+  });
+  return counts.pink <= counts.cyan ? "pink" : "cyan";
+}
+
+function renderTeamPicker() {
+  if (!mpTeamMode || mpRole === "solo") {
+    mpTeamPickerWrap.style.display = "none";
+    return;
+  }
+  mpTeamPickerWrap.style.display = "block";
+  const me = mpPlayers.find(p => p.id === mpSelfId);
+  const myTeam = me ? me.teamId : "pink";
+  mpTeamSelectorBar.innerHTML = "";
+  TEAMS.forEach(t => {
+    const btn = document.createElement("button");
+    btn.className = "team-pick-btn" + (myTeam === t.id ? " active" : "");
+    btn.style.borderColor = myTeam === t.id ? t.color : "#372f54";
+    if (myTeam === t.id) btn.style.background = `${t.color}33`;
+    btn.innerHTML = `<span class="team-dot" style="background:${t.color}; margin-right:5px;"></span>${t.name}`;
+    btn.addEventListener("click", () => {
+      if (mpRole === "host") {
+        if (me) me.teamId = t.id;
+        renderTeamPicker();
+        renderMpPlayersLobby();
+        broadcastHostLobbyState();
+      } else if (mpRole === "guest" && mpHostConn && mpHostConn.open) {
+        mpHostConn.send({ type: "set_team", teamId: t.id });
+      }
+    });
+    mpTeamSelectorBar.appendChild(btn);
+  });
+}
+
+function openKickConfirmModal(player) {
+  if (mpRole !== "host" || !player || player.isHost) return;
+  pendingKickPlayerId = player.id;
+  kickModalText.innerText = `Remove "${player.name}" from room ${mpRoomCode}?`;
+  kickModalBackdrop.classList.add("open");
+}
+
+function closeKickConfirmModal() {
+  pendingKickPlayerId = null;
+  kickModalBackdrop.classList.remove("open");
+}
+
+kickCancelBtn.addEventListener("click", closeKickConfirmModal);
+kickModalBackdrop.addEventListener("click", (e) => {
+  if (e.target === kickModalBackdrop) closeKickConfirmModal();
+});
+
+kickConfirmBtn.addEventListener("click", () => {
+  if (mpRole !== "host" || !pendingKickPlayerId) {
+    closeKickConfirmModal();
+    return;
+  }
+  const targetId = pendingKickPlayerId;
+  closeKickConfirmModal();
+
+  const conn = mpConnections.get(targetId);
+  if (conn) {
+    try {
+      conn.send({ type: "kicked", reason: "You were removed from the room by the host." });
+    } catch (e) {}
+    setTimeout(() => {
+      try { conn.close(); } catch (e) {}
+    }, 120);
+    mpConnections.delete(targetId);
+  }
+  mpPlayers = mpPlayers.filter(p => p.id !== targetId);
+  delete mpTierVotes[targetId];
+  mpPlayerWrongMap.delete(targetId);
+  renderMpPlayersLobby();
+  renderMpScoreboard();
+  renderTierButtons();
+  broadcastHostLobbyState();
+  if (gameView.style.display === "block" && !mpRoundRevealed) {
+    checkHostTierVoteThreshold();
+    checkHostAllPlayersFinished();
+  }
+});
+
+function renderMpPlayersLobby() {
+  mpPlayersGrid.innerHTML = "";
+  mpPlayers.forEach(p => {
+    const chip = document.createElement("div");
+    chip.className = "mp-player-chip" + (p.id === mpSelfId ? " is-self" : "");
+    const teamDot = mpTeamMode
+      ? `<span class="team-dot" style="background:${getTeamObj(p.teamId).color};" title="${getTeamObj(p.teamId).name}"></span>`
+      : "";
+    const canKick = mpRole === "host" && !p.isHost;
+    const nameHtml = canKick
+      ? `<span class="kickable-name" title="Click to kick ${p.name}">${p.isHost ? "👑" : "🎧"} ${p.name}</span>`
+      : `<span>${p.isHost ? "👑" : "🎧"} ${p.name}${p.id === mpSelfId ? " (You)" : ""}</span>`;
+    chip.innerHTML = `
+      ${teamDot}
+      ${nameHtml}
+      <span style="color:#34d399; font-weight:700;">${p.score}</span>
+    `;
+    if (canKick) {
+      chip.querySelector(".kickable-name").addEventListener("click", () => openKickConfirmModal(p));
+    }
+    mpPlayersGrid.appendChild(chip);
+  });
+  renderTeamPicker();
+}
+
+function getTeamScoresList() {
+  const map = new Map();
+  mpPlayers.forEach(p => {
+    const t = getTeamObj(p.teamId);
+    if (!map.has(t.id)) {
+      map.set(t.id, { team: t, score: 0, members: [] });
+    }
+    const entry = map.get(t.id);
+    entry.score += p.score;
+    entry.members.push(p);
+  });
+  return Array.from(map.values()).sort((a, b) => b.score - a.score);
+}
+
+function renderMpScoreboard() {
+  if (mpRole === "solo") {
+    mpScoreboard.style.display = "none";
+    return;
+  }
+  mpScoreboard.style.display = "flex";
+  mpScoreboard.innerHTML = "";
+
+  if (mpTeamMode) {
+    const teams = getTeamScoresList();
+    teams.forEach(({ team, score, members }) => {
+      const card = document.createElement("div");
+      card.className = "mp-team-card";
+      card.style.borderColor = team.color;
+      const head = document.createElement("div");
+      head.className = "mp-team-card-head";
+      head.innerHTML = `<span style="color:${team.color};">${team.name}</span><span style="color:#fff;">${score} pts</span>`;
+      const memWrap = document.createElement("div");
+      memWrap.className = "mp-team-members";
+      members.forEach(p => {
+        const icon = p.roundStatus === "guessed" ? "✅" : (p.roundStatus === "skipped" ? "⏭️" : "⏳");
+        const streakTxt = (p.streak && p.streak >= 2) ? `🔥${p.streak}` : "";
+        const span = document.createElement("span");
+        span.innerText = `${icon} ${p.name}${streakTxt}`;
+        if (mpRole === "host" && !p.isHost) {
+          span.className = "kickable-name";
+          span.title = `Click to kick ${p.name}`;
+          span.addEventListener("click", () => openKickConfirmModal(p));
+        }
+        memWrap.appendChild(span);
+      });
+      card.appendChild(head);
+      card.appendChild(memWrap);
+      mpScoreboard.appendChild(card);
+    });
+    return;
+  }
+
+  const sorted = mpPlayers.slice().sort((a, b) => b.score - a.score);
+  sorted.forEach(p => {
+    const pill = document.createElement("div");
+    let cls = "mp-score-pill";
+    let badge = "⏳";
+    if (p.roundStatus === "guessed") {
+      cls += " done-guessed";
+      badge = `✅ +${p.roundPoints || 0}`;
+    } else if (p.roundStatus === "skipped") {
+      cls += " done-skipped";
+      badge = "⏭️";
+    }
+    const streakTxt = (p.streak && p.streak >= 2) ? ` 🔥${p.streak}` : "";
+    const canKick = mpRole === "host" && !p.isHost;
+    pill.className = cls;
+    pill.innerHTML = `
+      <span class="${canKick ? "kickable-name" : ""}" ${canKick ? `title="Click to kick ${p.name}"` : ""}>${p.isHost ? "👑 " : ""}${p.name}${streakTxt}</span>
+      <strong style="color:#f472b6;">${p.score}</strong>
+      <span style="font-size:0.74rem; color:#cbd5e1;">${badge}</span>
+    `;
+    if (canKick) {
+      pill.querySelector(".kickable-name").addEventListener("click", () => openKickConfirmModal(p));
+    }
+    mpScoreboard.appendChild(pill);
+  });
+}
+
+function mpBroadcast(payload) {
+  if (mpRole !== "host") return;
+  mpConnections.forEach(conn => {
+    if (conn && conn.open) {
+      try { conn.send(payload); } catch (e) {}
+    }
+  });
+}
+
+function broadcastHostLobbyState() {
+  if (mpRole !== "host") return;
+  const snap = getHostActivePoolSnapshot();
+  mpBroadcast({
+    type: "lobby_state",
+    players: mpPlayers,
+    mpMode,
+    mpPartySpeaker,
+    mpTeamMode,
+    settings: getActiveSettings(),
+    activeArtists: snap.checkedArtists,
+    activeCustomSongs: snap.checkedCustomSongs,
+    disabledAlbums: snap.disabledSerialized
+  });
+}
+
+function mpCleanup() {
+  mpConnections.forEach(conn => {
+    try { conn.close(); } catch (e) {}
+  });
+  mpConnections.clear();
+  if (mpHostConn) {
+    try { mpHostConn.close(); } catch (e) {}
+    mpHostConn = null;
+  }
+  if (mpPeer) {
+    try { mpPeer.destroy(); } catch (e) {}
+    mpPeer = null;
+  }
+  mpRole = "solo";
+  mpSelfId = null;
+  mpRoomCode = "";
+  mpPlayers = [];
+  mpPartySpeaker = false;
+  mpTeamMode = false;
+  mpRoundRevealed = false;
+  mpGuestRoundData = null;
+  mpSyncedArtists = [];
+  mpSyncedCustomSongs = [];
+
+  mpSetupControls.style.display = "block";
+  mpConnectedControls.style.display = "none";
+  mpQrWrap.style.display = "none";
+  mpTeamPickerWrap.style.display = "none";
+  mpStatusPill.style.display = "none";
+  mpGuestWaitingCard.style.display = "none";
+  hostPoolSection.style.display = "block";
+  mpScoreboard.style.display = "none";
+  partySpeakerBanner.style.display = "none";
+  startGameBtn.innerText = "Start Game";
+  updateTopBanner();
+}
+
+function switchToSoloUI() {
+  if (mpRole !== "solo") {
+    mpCleanup();
+  }
+  modeSoloBtn.classList.add("active");
+  modeMpBtn.classList.remove("active");
+  mpLobbyPanel.style.display = "none";
+  mpGuestWaitingCard.style.display = "none";
+  hostPoolSection.style.display = "block";
+  setMpLobbyStatus("");
+}
+
+function switchToMpUI() {
+  modeMpBtn.classList.add("active");
+  modeSoloBtn.classList.remove("active");
+  mpLobbyPanel.style.display = "block";
+}
+
+modeSoloBtn.addEventListener("click", switchToSoloUI);
+modeMpBtn.addEventListener("click", switchToMpUI);
+
+mpGameModeSelect.addEventListener("change", () => {
+  mpMode = mpGameModeSelect.value;
+  if (mpRole === "host") broadcastHostLobbyState();
+});
+
+mpPartySpeakerCb.addEventListener("change", () => {
+  mpPartySpeaker = mpPartySpeakerCb.checked;
+  if (mpRole === "host") broadcastHostLobbyState();
+});
+
+mpTeamModeCb.addEventListener("change", () => {
+  mpTeamMode = mpTeamModeCb.checked;
+  if (mpTeamMode) {
+    mpPlayers.forEach((p, idx) => {
+      if (!p.teamId) p.teamId = TEAMS[idx % 2].id;
+    });
+  }
+  renderMpPlayersLobby();
+  if (mpRole === "host") broadcastHostLobbyState();
+});
+
+function copyTextWithFallback(text, btn, defaultLabel) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+  } else {
+    fallbackCopyText(text);
+  }
+  btn.innerText = "Copied!";
+  setTimeout(() => { btn.innerText = defaultLabel; }, 1200);
+}
+
+mpCopyCodeBtn.addEventListener("click", () => {
+  if (!mpRoomCode) return;
+  copyTextWithFallback(mpRoomCode, mpCopyCodeBtn, "Copy Code");
+});
+
+mpCopyLinkBtn.addEventListener("click", () => {
+  if (!mpRoomCode) return;
+  copyTextWithFallback(getInviteUrl(mpRoomCode), mpCopyLinkBtn, "Copy Invite Link");
+});
+
+function fallbackCopyText(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+mpLeaveBtn.addEventListener("click", () => {
+  mpCleanup();
+  navigateToHome();
+  setMpLobbyStatus("Left the room.", "info");
+});
+
+function startHostRoom() {
+  if (typeof Peer === "undefined") {
+    setMpLobbyStatus("PeerJS failed to load. Check your internet connection.", "wrong");
+    return;
+  }
+  mpCleanup();
+  const code = generateRoomCode();
+  const peerId = `msg-room-${code}`;
+  setMpLobbyStatus("Creating P2P room...", "info");
+  mpHostBtn.disabled = true;
+
+  const peer = new Peer(peerId);
+  mpPeer = peer;
+
+  peer.on("open", (id) => {
+    mpRole = "host";
+    mpSelfId = id;
+    mpRoomCode = code;
+    mpMode = mpGameModeSelect.value;
+    mpPartySpeaker = mpPartySpeakerCb.checked;
+    mpTeamMode = mpTeamModeCb.checked;
+    mpPlayers = [{
+      id,
+      name: getPlayerDisplayName(),
+      score: 0,
+      isHost: true,
+      teamId: "pink",
+      streak: 0,
+      roundStatus: "guessing",
+      roundPoints: 0,
+      albumWon: false,
+      yearWon: false
+    }];
+
+    mpHostBtn.disabled = false;
+    mpSetupControls.style.display = "none";
+    mpConnectedControls.style.display = "block";
+    mpHostOptions.style.display = "flex";
+    mpRoomCodeDisplay.innerText = code;
+    mpStatusPill.style.display = "inline-block";
+    mpStatusPill.innerText = "Hosting";
+    startGameBtn.innerText = "Start Multiplayer Game";
+    renderHostQrCode(code);
+    setMpLobbyStatus(`Share code ${code} or scan the QR code to join!`, "correct");
+    renderMpPlayersLobby();
+  });
+
+  peer.on("connection", (conn) => {
+    conn.on("open", () => {
+      mpConnections.set(conn.peer, conn);
+    });
+    conn.on("data", (msg) => {
+      handleHostIncomingMessage(conn, msg);
+    });
+    conn.on("close", () => {
+      mpConnections.delete(conn.peer);
+      mpPlayers = mpPlayers.filter(p => p.id !== conn.peer);
+      delete mpTierVotes[conn.peer];
+      mpPlayerWrongMap.delete(conn.peer);
+      renderMpPlayersLobby();
+      renderMpScoreboard();
+      renderTierButtons();
+      broadcastHostLobbyState();
+      if (gameView.style.display === "block" && !mpRoundRevealed) {
+        checkHostTierVoteThreshold();
+        checkHostAllPlayersFinished();
+      }
+    });
+  });
+
+  peer.on("error", (err) => {
+    mpHostBtn.disabled = false;
+    setMpLobbyStatus(`Connection error: ${err.type || "unable to host room"}`, "wrong");
+  });
+}
+
+function joinGuestRoom() {
+  if (typeof Peer === "undefined") {
+    setMpLobbyStatus("PeerJS failed to load. Check your internet connection.", "wrong");
+    return;
+  }
+  const rawCode = mpJoinCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (rawCode.length < 4) {
+    setMpLobbyStatus("Enter a valid 4-character room code.", "wrong");
+    return;
+  }
+  mpCleanup();
+  setMpLobbyStatus(`Connecting to room ${rawCode}...`, "info");
+  mpJoinBtn.disabled = true;
+
+  const peer = new Peer();
+  mpPeer = peer;
+
+  peer.on("open", (id) => {
+    mpSelfId = id;
+    const conn = peer.connect(`msg-room-${rawCode}`, { reliable: true });
+    mpHostConn = conn;
+
+    conn.on("open", () => {
+      mpRole = "guest";
+      mpRoomCode = rawCode;
+      mpJoinBtn.disabled = false;
+
+      mpSetupControls.style.display = "none";
+      mpConnectedControls.style.display = "block";
+      mpHostOptions.style.display = "none";
+      mpQrWrap.style.display = "none";
+      mpRoomCodeDisplay.innerText = rawCode;
+      mpStatusPill.style.display = "inline-block";
+      mpStatusPill.innerText = "Connected";
+      hostPoolSection.style.display = "none";
+      mpGuestWaitingCard.style.display = "block";
+      setMpLobbyStatus(`Joined room ${rawCode}!`, "correct");
+
+      conn.send({
+        type: "join",
+        name: getPlayerDisplayName()
+      });
+    });
+
+    conn.on("data", (msg) => {
+      handleGuestIncomingMessage(msg);
+    });
+
+    conn.on("close", () => {
+      mpCleanup();
+      navigateToHome();
+      switchToMpUI();
+      setMpLobbyStatus("Disconnected from host.", "wrong");
+    });
+
+    conn.on("error", () => {
+      mpJoinBtn.disabled = false;
+      setMpLobbyStatus(`Could not connect to room ${rawCode}.`, "wrong");
+    });
+  });
+
+  peer.on("error", (err) => {
+    mpJoinBtn.disabled = false;
+    setMpLobbyStatus(`Could not find room ${rawCode} (${err.type || "error"}).`, "wrong");
+  });
+}
+
+mpHostBtn.addEventListener("click", startHostRoom);
+mpJoinBtn.addEventListener("click", joinGuestRoom);
+mpJoinCodeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") joinGuestRoom();
+});
+
+// Auto-fill ?room=XXXX invite link on load
+(function checkInviteRoomParam() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (roomParam.length >= 4) {
+      switchToMpUI();
+      mpJoinCodeInput.value = roomParam.slice(0, 8);
+      setMpLobbyStatus(`Invite detected for room ${roomParam.slice(0, 8)} — enter your name and tap Join Room!`, "correct");
+    }
+  } catch (e) {}
+})();
+
+function applyGuestSyncedPool(msg) {
+  if (Array.isArray(msg.activeArtists)) {
+    mpSyncedArtists = msg.activeArtists;
+  }
+  if (Array.isArray(msg.activeCustomSongs)) {
+    mpSyncedCustomSongs = msg.activeCustomSongs;
+  }
+  if (msg.disabledAlbums && typeof msg.disabledAlbums === "object") {
+    artistDisabledAlbums = {};
+    Object.keys(msg.disabledAlbums).forEach(artist => {
+      artistDisabledAlbums[artist] = new Set(msg.disabledAlbums[artist]);
+    });
+  }
+  updateTopBanner();
+}
+
+function handleHostIncomingMessage(conn, msg) {
+  if (!msg || typeof msg !== "object") return;
+
+  if (msg.type === "join") {
+    const existing = mpPlayers.find(p => p.id === conn.peer);
+    if (!existing) {
+      mpPlayers.push({
+        id: conn.peer,
+        name: (msg.name || "Player").slice(0, 20),
+        score: 0,
+        isHost: false,
+        teamId: pickBalancedTeamId(),
+        streak: 0,
+        roundStatus: "guessing",
+        roundPoints: 0,
+        albumWon: false,
+        yearWon: false
+      });
+    }
+    renderMpPlayersLobby();
+    broadcastHostLobbyState();
+    return;
+  }
+
+  if (msg.type === "set_team") {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    if (player && TEAMS.some(t => t.id === msg.teamId)) {
+      player.teamId = msg.teamId;
+      renderMpPlayersLobby();
+      broadcastHostLobbyState();
+    }
+    return;
+  }
+
+  if (msg.type === "vote_tier" && !mpRoundRevealed && !isRoundPaused && mpPartySpeaker) {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    if (!player || player.roundStatus !== "guessing") return;
+    const tierIdx = parseInt(msg.tierIndex, 10);
+    if (Number.isInteger(tierIdx) && tierIdx >= 0 && tierIdx < TIERS.length) {
+      handleHostTierVote(conn.peer, tierIdx);
+    }
+    return;
+  }
+
+  if (msg.type === "submit_guess" && !mpRoundRevealed && !isRoundPaused) {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    if (!player || player.roundStatus !== "guessing") return;
+
+    const currentTrack = gamePlaylist[currentRoundIndex];
+    if (!currentTrack) return;
+
+    const settings = getActiveSettings();
+    const isRight = isGuessMatch(msg.guess || "", currentTrack);
+    if (isRight) {
+      const effectiveTierIdx = mpPartySpeaker
+        ? highestTierUsedInRound
+        : Math.min(TIERS.length - 1, Math.max(0, parseInt(msg.highestTierUsedInRound, 10) || 0));
+      const basePts = TIERS[effectiveTierIdx].points;
+      let speedBonus = 0;
+      let streakBonus = 0;
+      const speedRank = roundCorrectCount + 1;
+      player.streak = (player.streak || 0) + 1;
+
+      if (settings.streakSpeed) {
+        speedBonus = SPEED_BONUSES[Math.min(roundCorrectCount, SPEED_BONUSES.length - 1)] || 10;
+        if (player.streak >= 2) {
+          streakBonus = Math.min(250, (player.streak - 1) * 50);
+        }
+      }
+      roundCorrectCount++;
+      const totalPts = basePts + speedBonus + streakBonus;
+      player.score += totalPts;
+      player.roundStatus = "guessed";
+      player.roundPoints = totalPts;
+      player.lastBreakdown = { basePts, speedBonus, speedRank, streakBonus, streak: player.streak };
+
+      // Clear finished player's tier vote so they cannot influence remaining players
+      delete mpTierVotes[conn.peer];
+
+      conn.send({
+        type: "guess_accepted",
+        points: totalPts,
+        basePts,
+        speedBonus,
+        speedRank,
+        streakBonus,
+        streak: player.streak,
+        newScore: player.score,
+        players: mpPlayers
+      });
+      mpBroadcast({ type: "players_update", players: mpPlayers });
+      mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+      renderMpScoreboard();
+      renderTierButtons();
+
+      if (mpMode === "race") {
+        mpHostRevealRound(player.name);
+      } else {
+        checkHostTierVoteThreshold();
+        checkHostAllPlayersFinished();
+      }
+    } else {
+      const wrongSets = getPlayerWrongSets(conn.peer);
+      const normGuess = normalizeWrongGuessKey(msg.guess || "");
+      const alreadyGuessedWrong = normGuess && wrongSets.songs.has(normGuess);
+      let penalty = 0;
+      if (!alreadyGuessedWrong) {
+        if (normGuess) wrongSets.songs.add(normGuess);
+        if (settings.penalizeWrong) {
+          penalty = settings.wrongPenalty;
+          player.score = Math.max(0, player.score - penalty);
+        }
+      }
+      conn.send({ type: "guess_wrong", penalty, duplicate: Boolean(alreadyGuessedWrong), newScore: player.score });
+      mpBroadcast({ type: "players_update", players: mpPlayers });
+      renderMpScoreboard();
+    }
+    return;
+  }
+
+  if (msg.type === "submit_bonus" && !mpRoundRevealed && !isRoundPaused) {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    const currentTrack = gamePlaylist[currentRoundIndex];
+    const settings = getActiveSettings();
+    if (!player || !currentTrack || !settings.albumYearBonus) return;
+
+    const wrongSets = getPlayerWrongSets(conn.peer);
+    const res = evaluateBonusSubmission(
+      msg.albumGuess || "",
+      msg.yearGuess || "",
+      currentTrack,
+      player,
+      settings,
+      wrongSets
+    );
+    player.score = Math.max(0, player.score + res.delta);
+    conn.send({
+      type: "bonus_result",
+      message: res.message,
+      isPositive: res.delta > 0,
+      albumWon: player.albumWon,
+      yearWon: player.yearWon,
+      newScore: player.score
+    });
+    mpBroadcast({ type: "players_update", players: mpPlayers });
+    renderMpScoreboard();
+    return;
+  }
+
+  if (msg.type === "player_skip" && !mpRoundRevealed && !isRoundPaused) {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    if (!player || player.roundStatus !== "guessing") return;
+    player.roundStatus = "skipped";
+    player.roundPoints = 0;
+    player.streak = 0;
+    delete mpTierVotes[conn.peer];
+    mpBroadcast({ type: "players_update", players: mpPlayers });
+    mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+    renderMpScoreboard();
+    renderTierButtons();
+    checkHostTierVoteThreshold();
+    checkHostAllPlayersFinished();
+  }
+}
+
+function handleGuestIncomingMessage(msg) {
+  if (!msg || typeof msg !== "object") return;
+
+  if (msg.type === "lobby_state") {
+    mpPlayers = msg.players || [];
+    mpMode = msg.mpMode || "simultaneous";
+    mpPartySpeaker = Boolean(msg.mpPartySpeaker);
+    mpTeamMode = Boolean(msg.mpTeamMode);
+    if (msg.settings) mpSyncedSettings = msg.settings;
+    applyGuestSyncedPool(msg);
+    renderMpPlayersLobby();
+    return;
+  }
+
+  if (msg.type === "players_update") {
+    mpPlayers = msg.players || [];
+    const me = mpPlayers.find(p => p.id === mpSelfId);
+    if (me) {
+      currentScore = me.score;
+      scoreVal.innerText = currentScore;
+      updateStreakBadgeUI(me.streak || 0);
+    }
+    renderMpScoreboard();
+    return;
+  }
+
+  if (msg.type === "kicked") {
+    const reason = msg.reason || "You were removed from the room by the host.";
+    mpCleanup();
+    navigateToHome(true);
+    switchToMpUI();
+    setMpLobbyStatus(reason, "wrong");
+    return;
+  }
+
+  if (msg.type === "tier_votes_update") {
+    mpTierVotes = msg.tierVotes || {};
+    renderTierButtons();
+    return;
+  }
+
+  if (msg.type === "game_pause") {
+    setRoundPausedState(Boolean(msg.paused), typeof msg.remaining === "number" ? msg.remaining : null, false);
+    return;
+  }
+
+  if (msg.type === "host_tier_sync") {
+    selectedTierIndex = msg.tierIndex || 0;
+    highestTierUsedInRound = Math.max(highestTierUsedInRound, msg.highestTierUsedInRound || 0);
+    renderTierButtons();
+    return;
+  }
+
+  if (msg.type === "round_start") {
+    mpRoundRevealed = false;
+    isRoundPaused = false;
+    mpTierVotes = {};
+    pausedOverlayBanner.style.display = "none";
+    mpPlayers = msg.players || [];
+    mpMode = msg.mpMode || "simultaneous";
+    mpPartySpeaker = Boolean(msg.mpPartySpeaker);
+    mpTeamMode = Boolean(msg.mpTeamMode);
+    if (msg.settings) mpSyncedSettings = msg.settings;
+    applyGuestSyncedPool(msg);
+
+    currentRoundIndex = msg.roundIndex || 0;
+    totalRoundsNum.innerText = msg.totalRounds || 5;
+    roundBonusState = { albumWon: false, yearWon: false };
+
+    const me = mpPlayers.find(p => p.id === mpSelfId);
+    currentScore = me ? me.score : 0;
+    scoreVal.innerText = currentScore;
+    updateStreakBadgeUI(me ? (me.streak || 0) : 0);
+
+    songList.innerHTML = "";
+    (msg.songListNames || []).forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      songList.appendChild(opt);
+    });
+
+    homeView.style.display = "none";
+    gameOverView.style.display = "none";
+    gameView.style.display = "block";
+
+    clearTimeout(roundOverTimeout);
+    stopSnippetPlayback();
+    stopRoundTimer();
+
+    selectedTierIndex = 0;
+    highestTierUsedInRound = 0;
+    feedback.innerText = "";
+    correctPanelContainer.innerHTML = "";
+    guessInput.value = "";
+    guessInput.disabled = false;
+    submitBtn.disabled = false;
+    skipBtn.disabled = false;
+    roundNum.innerText = currentRoundIndex + 1;
+
+    applyPartySpeakerGuestUI();
+    setupBonusPanelForRound();
+    renderTierButtons();
+    renderMpScoreboard();
+
+    mpGuestRoundData = {
+      previewUrl: msg.previewUrl,
+      randomOffset: typeof msg.randomOffset === "number" ? msg.randomOffset : 0
+    };
+    randomOffset = mpGuestRoundData.randomOffset;
+
+    if (!mpPartySpeaker) {
+      audio.src = msg.previewUrl;
+      audio.load();
+    }
+
+    if (mpSyncedSettings.roundTimerSec > 0) {
+      startRoundTimer(mpSyncedSettings.roundTimerSec);
+    }
+    return;
+  }
+
+  if (msg.type === "guess_accepted") {
+    currentScore = msg.newScore;
+    scoreVal.innerText = currentScore;
+    mpPlayers = msg.players || mpPlayers;
+    updateStreakBadgeUI(msg.streak || 0);
+    renderMpScoreboard();
+    launchCelebration();
+
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+    playBtn.disabled = true;
+    skipBtn.disabled = true;
+
+    const breakdownHtml = buildPointsBreakdownHtml(msg.basePts, msg.speedBonus, msg.speedRank, msg.streakBonus, msg.streak);
+    feedback.className = "message correct";
+    feedback.innerHTML = `<div>🎉 Correct! (+${msg.points} pts) — Waiting for other players...</div>${breakdownHtml}`;
+    renderTierButtons();
+    return;
+  }
+
+  if (msg.type === "guess_wrong") {
+    currentScore = msg.newScore;
+    scoreVal.innerText = currentScore;
+    submitBtn.disabled = false;
+    feedback.className = "message wrong";
+    if (msg.duplicate) {
+      feedback.innerText = "Already guessed that — no extra penalty! Try a different song.";
+    } else if (msg.penalty > 0) {
+      feedback.innerText = `Not quite! -${msg.penalty} pts. Try another guess or select a longer time.`;
+    } else {
+      feedback.innerText = "Not quite! Try another guess or select a longer time.";
+    }
+    return;
+  }
+
+  if (msg.type === "bonus_result") {
+    currentScore = msg.newScore;
+    scoreVal.innerText = currentScore;
+    roundBonusState.albumWon = Boolean(msg.albumWon);
+    roundBonusState.yearWon = Boolean(msg.yearWon);
+    bonusAlbumInput.disabled = roundBonusState.albumWon;
+    bonusYearInput.disabled = roundBonusState.yearWon;
+    submitBonusBtn.disabled = roundBonusState.albumWon && roundBonusState.yearWon;
+    bonusStatusLine.className = "bonus-status-line " + (msg.isPositive ? "correct" : "wrong");
+    bonusStatusLine.innerText = msg.message || "";
+    return;
+  }
+
+  if (msg.type === "round_reveal") {
+    mpRoundRevealed = true;
+    stopRoundTimer();
+    mpPlayers = msg.players || mpPlayers;
+    renderMpScoreboard();
+
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+    playBtn.disabled = true;
+    skipBtn.disabled = true;
+    bonusAlbumInput.disabled = true;
+    bonusYearInput.disabled = true;
+    submitBonusBtn.disabled = true;
+    feedback.innerText = "";
+
+    stopSnippetPlayback();
+    if (!mpPartySpeaker) {
+      audio.currentTime = randomOffset !== null ? randomOffset : 0;
+      audio.play().catch(() => {});
+    }
+
+    if (msg.trackKey && !sessionGuessedKeys.has(msg.trackKey) && msg.anyoneGuessed) {
+      sessionGuessedKeys.add(msg.trackKey);
+      const me = mpPlayers.find(p => p.id === mpSelfId);
+      sessionGuessedSongs.push({
+        trackKey: msg.trackKey,
+        trackName: msg.trackName,
+        artistName: msg.artistName,
+        points: (me && me.roundPoints) ? me.roundPoints : 0
+      });
+      renderGuessedSongsPanel();
+    }
+
+    const extraMeta = [msg.collectionName ? `💿 ${msg.collectionName}` : "", msg.releaseYear ? `📅 ${msg.releaseYear}` : ""]
+      .filter(Boolean).join(" • ");
+    const heading = msg.winnerName
+      ? `🎉 ${msg.winnerName} got it!`
+      : (msg.anyoneGuessed ? "🎉 Round Complete!" : "⏭️ Round Over");
+    const bannerClass = msg.anyoneGuessed ? "correct-banner" : "skipped-banner";
+    correctPanelContainer.innerHTML = `
+      <div class="${bannerClass}">
+        <h3>${heading}</h3>
+        <p><strong>${msg.trackName}</strong> by ${msg.artistName}</p>
+        ${extraMeta ? `<p class="banner-song-stats">${extraMeta}</p>` : ""}
+        <p style="font-size:0.82rem; opacity:0.9; margin:0;">Waiting for host to start the next round...</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (msg.type === "match_over") {
+    mpPlayers = msg.players || mpPlayers;
+    showMpFinalScore(msg.maxPossible || 5000);
+    return;
+  }
+
+  if (msg.type === "return_lobby") {
+    mpPlayers = msg.players || mpPlayers;
+    navigateToHome(true);
+    renderMpPlayersLobby();
+  }
+}
+
+/* ========== BONUS (ALBUM & YEAR) + TIMER + STREAK HELPERS ========== */
+function updateStreakBadgeUI(streak) {
+  const settings = getActiveSettings();
+  if (settings.streakSpeed && streak >= 2) {
+    streakBadge.style.display = "inline";
+    streakBadge.innerText = `🔥${streak}`;
+  } else {
+    streakBadge.style.display = "none";
+  }
+}
+
+function applyPartySpeakerGuestUI() {
+  if (mpRole === "guest" && mpPartySpeaker) {
+    partySpeakerBanner.style.display = "flex";
+    partySpeakerBanner.innerText = "🔊 Party Speaker Mode — Audio plays on Host! Tap any duration to vote (2/3 majority changes time).";
+    playBtn.style.display = "none";
+    tierButtonsContainer.style.pointerEvents = "auto";
+    tierButtonsContainer.style.opacity = "1";
+  } else if (mpRole === "host" && mpPartySpeaker) {
+    partySpeakerBanner.style.display = "flex";
+    partySpeakerBanner.innerText = "🔊 Party Speaker Active — Tap a duration to vote with players (2/3 majority switches time).";
+    playBtn.style.display = "inline-block";
+    playBtn.disabled = false;
+    tierButtonsContainer.style.pointerEvents = "auto";
+    tierButtonsContainer.style.opacity = "1";
+  } else {
+    partySpeakerBanner.style.display = "none";
+    playBtn.style.display = "inline-block";
+    playBtn.disabled = false;
+    tierButtonsContainer.style.pointerEvents = "auto";
+    tierButtonsContainer.style.opacity = "1";
+  }
+}
+
+function normalizeWrongGuessKey(str) {
+  if (!str) return "";
+  return getBaseSongKey(str) || str.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getPlayerWrongSets(playerId) {
+  if (!mpPlayerWrongMap.has(playerId)) {
+    mpPlayerWrongMap.set(playerId, { songs: new Set(), albums: new Set(), years: new Set() });
+  }
+  return mpPlayerWrongMap.get(playerId);
+}
+
+function buildPointsBreakdownHtml(basePts, speedBonus, speedRank, streakBonus, streak) {
+  const pills = [`<span class="pts-pill">🎵 Base: +${basePts}</span>`];
+  if (speedBonus > 0) {
+    const rankLabel = speedRank ? ` (#${speedRank})` : "";
+    pills.push(`<span class="pts-pill speed">⚡ Speed${rankLabel}: +${speedBonus}</span>`);
+  }
+  if (streakBonus > 0) {
+    const sLabel = streak ? ` (${streak}×)` : "";
+    pills.push(`<span class="pts-pill streak">🔥 Streak${sLabel}: +${streakBonus}</span>`);
+  }
+  return `<div class="points-breakdown-row">${pills.join("")}</div>`;
+}
+
+function handleHostTierVote(voterId, tierIndex) {
+  if (mpRole !== "host" || mpRoundRevealed || isRoundPaused) return;
+  const voter = mpPlayers.find(p => p.id === voterId);
+  if (!voter || voter.roundStatus !== "guessing") return;
+  mpTierVotes[voterId] = tierIndex;
+  mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+  renderTierButtons();
+  checkHostTierVoteThreshold();
+}
+
+function checkHostTierVoteThreshold() {
+  if (mpRole !== "host" || mpRoundRevealed || isRoundPaused || !mpPartySpeaker) return;
+  const required = getRequiredTierVotes();
+  const counts = {};
+  Object.entries(mpTierVotes).forEach(([pid, tIdx]) => {
+    const p = mpPlayers.find(pl => pl.id === pid);
+    if (p && p.roundStatus === "guessing") {
+      counts[tIdx] = (counts[tIdx] || 0) + 1;
+    }
+  });
+  for (const [tIdxStr, count] of Object.entries(counts)) {
+    if (count >= required) {
+      const targetIdx = parseInt(tIdxStr, 10);
+      selectedTierIndex = targetIdx;
+      if (selectedTierIndex > highestTierUsedInRound) {
+        highestTierUsedInRound = selectedTierIndex;
+      }
+      mpTierVotes = {};
+      mpBroadcast({ type: "host_tier_sync", tierIndex: selectedTierIndex, highestTierUsedInRound });
+      mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+      renderTierButtons();
+      playSnippet();
+      return;
+    }
+  }
+}
+
+function setupBonusPanelForRound() {
+  const settings = getActiveSettings();
+  roundBonusState = { albumWon: false, yearWon: false };
+  bonusAlbumInput.value = "";
+  bonusYearInput.value = "";
+  bonusStatusLine.innerText = "";
+
+  if (settings.albumYearBonus) {
+    bonusGuessPanel.style.display = "block";
+    bonusAlbumInput.disabled = false;
+    bonusYearInput.disabled = false;
+    submitBonusBtn.disabled = false;
+    bonusPenaltyNote.innerText = settings.penalizeWrong
+      ? `Wrong bonus: -${settings.wrongPenalty} pts`
+      : "Optional extra points";
+  } else {
+    bonusGuessPanel.style.display = "none";
+  }
+}
+
+function isAlbumMatch(guess, actualAlbum) {
+  if (!guess || !actualAlbum) return false;
+  const g = getBaseSongKey(guess);
+  const a = getBaseSongKey(actualAlbum);
+  const gClean = guess.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const aClean = actualAlbum.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return g === a || gClean === aClean || (gClean.length > 3 && aClean.includes(gClean));
+}
+
+function evaluateBonusSubmission(albumGuess, yearGuess, track, stateTarget, settings, wrongSets) {
+  const cleanAlbum = albumGuess.trim();
+  const cleanYear = yearGuess.trim();
+  let delta = 0;
+  const msgs = [];
+
+  if (cleanAlbum && !stateTarget.albumWon) {
+    if (track.collectionName && isAlbumMatch(cleanAlbum, track.collectionName)) {
+      stateTarget.albumWon = true;
+      delta += 150;
+      msgs.push("💿 Album +150!");
+    } else {
+      const normA = normalizeWrongGuessKey(cleanAlbum);
+      const dupA = wrongSets && normA && wrongSets.albums.has(normA);
+      if (dupA) {
+        msgs.push("💿 Already guessed that album (no extra penalty)");
+      } else {
+        if (wrongSets && normA) wrongSets.albums.add(normA);
+        if (settings.penalizeWrong) {
+          delta -= settings.wrongPenalty;
+          msgs.push(`💿 Wrong album (-${settings.wrongPenalty})`);
+        } else {
+          msgs.push("💿 Album not quite");
+        }
+      }
+    }
+  }
+
+  if (cleanYear && !stateTarget.yearWon) {
+    if (track.releaseYear && cleanYear === track.releaseYear) {
+      stateTarget.yearWon = true;
+      delta += 150;
+      msgs.push("📅 Year +150!");
+    } else {
+      const dupY = wrongSets && wrongSets.years.has(cleanYear);
+      if (dupY) {
+        msgs.push("📅 Already guessed that year (no extra penalty)");
+      } else {
+        if (wrongSets) wrongSets.years.add(cleanYear);
+        if (settings.penalizeWrong) {
+          delta -= settings.wrongPenalty;
+          msgs.push(`📅 Wrong year (-${settings.wrongPenalty})`);
+        } else {
+          msgs.push("📅 Year not quite");
+        }
+      }
+    }
+  }
+
+  if (msgs.length === 0) {
+    return { delta: 0, message: "Enter an album name or 4-digit release year." };
+  }
+  return { delta, message: msgs.join(" • ") };
+}
+
+function handleBonusSubmit() {
+  if (isRoundPaused || mpRoundRevealed) return;
+  const albumGuess = bonusAlbumInput.value.trim();
+  const yearGuess = bonusYearInput.value.trim();
+  if (!albumGuess && !yearGuess) return;
+
+  if (mpRole === "guest") {
+    if (!mpHostConn || !mpHostConn.open || mpRoundRevealed) return;
+    mpHostConn.send({ type: "submit_bonus", albumGuess, yearGuess });
+    return;
+  }
+
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  if (!currentTrack || mpRoundRevealed) return;
+
+  const settings = getActiveSettings();
+  const targetState = mpRole === "host"
+    ? (mpPlayers.find(p => p.id === mpSelfId) || roundBonusState)
+    : roundBonusState;
+  const wrongSets = mpRole === "host"
+    ? getPlayerWrongSets(mpSelfId)
+    : { songs: soloWrongSongs, albums: soloWrongAlbums, years: soloWrongYears };
+
+  const res = evaluateBonusSubmission(albumGuess, yearGuess, currentTrack, targetState, settings, wrongSets);
+  currentScore = Math.max(0, currentScore + res.delta);
+  scoreVal.innerText = currentScore;
+
+  if (mpRole === "host") {
+    const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+    if (hostPlayer) hostPlayer.score = currentScore;
+    mpBroadcast({ type: "players_update", players: mpPlayers });
+    renderMpScoreboard();
+  }
+
+  bonusAlbumInput.disabled = Boolean(targetState.albumWon);
+  bonusYearInput.disabled = Boolean(targetState.yearWon);
+  submitBonusBtn.disabled = Boolean(targetState.albumWon && targetState.yearWon);
+  bonusStatusLine.className = "bonus-status-line " + (res.delta > 0 ? "correct" : "wrong");
+  bonusStatusLine.innerText = res.message;
+}
+
+submitBonusBtn.addEventListener("click", handleBonusSubmit);
+bonusAlbumInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleBonusSubmit(); });
+bonusYearInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleBonusSubmit(); });
+
+function formatTimerMMSS(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? "0" : ""}${rem}`;
+}
+
+function stopRoundTimer() {
+  clearInterval(roundTimerInterval);
+  roundTimerInterval = null;
+  vinylTimerWidget.classList.add("paused");
+}
+
+function updateVinylTimerVisuals() {
+  const circumference = 2 * Math.PI * 22;
+  vinylTimerReadout.innerText = formatTimerMMSS(roundTimerRemaining);
+  const ratio = roundTimerTotal > 0 ? Math.max(0, roundTimerRemaining / roundTimerTotal) : 0;
+  vinylProgressRing.style.strokeDashoffset = String(circumference * (1 - ratio));
+  if (roundTimerRemaining <= 10 && roundTimerRemaining > 0) {
+    vinylTimerWidget.classList.add("urgent");
+  } else {
+    vinylTimerWidget.classList.remove("urgent");
+  }
+  const canTogglePause = mpRole !== "guest" && !mpRoundRevealed;
+  vinylDiscBtn.classList.toggle("can-pause", canTogglePause);
+  vinylPauseOverlay.innerText = isRoundPaused ? "▶" : "⏸";
+  vinylPauseOverlay.style.display = (canTogglePause || isRoundPaused) ? "flex" : "none";
+}
+
+function setRoundPausedState(paused, syncedRemaining = null, broadcast = true) {
+  if (mpRoundRevealed) return;
+  isRoundPaused = paused;
+  if (typeof syncedRemaining === "number") {
+    roundTimerRemaining = syncedRemaining;
+  }
+
+  if (isRoundPaused) {
+    stopSnippetPlayback();
+    vinylTimerWidget.classList.add("paused");
+    pausedOverlayBanner.style.display = "flex";
+    pausedOverlayBanner.innerText = mpRole === "solo"
+      ? "⏸️ Game Paused — Press ▶ on the vinyl to resume."
+      : "⏸️ Game Paused by Host — Guessing, voting, and audio are locked.";
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+    playBtn.disabled = true;
+    skipBtn.disabled = true;
+    bonusAlbumInput.disabled = true;
+    bonusYearInput.disabled = true;
+    submitBonusBtn.disabled = true;
+    tierButtonsContainer.style.pointerEvents = "none";
+    tierButtonsContainer.style.opacity = "0.45";
+  } else {
+    vinylTimerWidget.classList.remove("paused");
+    pausedOverlayBanner.style.display = "none";
+    const me = mpRole !== "solo" ? mpPlayers.find(p => p.id === mpSelfId) : null;
+    const stillGuessing = mpRole === "solo" ? true : (me && me.roundStatus === "guessing");
+    if (stillGuessing) {
+      guessInput.disabled = false;
+      submitBtn.disabled = false;
+      skipBtn.disabled = false;
+      if (!(mpRole === "guest" && mpPartySpeaker)) {
+        playBtn.disabled = false;
+      }
+    }
+    const settings = getActiveSettings();
+    if (settings.albumYearBonus) {
+      const targetState = mpRole === "host"
+        ? (mpPlayers.find(p => p.id === mpSelfId) || roundBonusState)
+        : roundBonusState;
+      bonusAlbumInput.disabled = Boolean(targetState.albumWon);
+      bonusYearInput.disabled = Boolean(targetState.yearWon);
+      submitBonusBtn.disabled = Boolean(targetState.albumWon && targetState.yearWon);
+    }
+    tierButtonsContainer.style.pointerEvents = "auto";
+    tierButtonsContainer.style.opacity = "1";
+  }
+
+  updateVinylTimerVisuals();
+  if (broadcast && mpRole === "host") {
+    mpBroadcast({ type: "game_pause", paused: isRoundPaused, remaining: roundTimerRemaining });
+  }
+}
+
+vinylDiscBtn.addEventListener("click", () => {
+  if (mpRole === "guest" || mpRoundRevealed || roundTimerTotal <= 0) return;
+  setRoundPausedState(!isRoundPaused, roundTimerRemaining, true);
+});
+
+function startRoundTimer(totalSeconds) {
+  stopRoundTimer();
+  isRoundPaused = false;
+  pausedOverlayBanner.style.display = "none";
+  if (!totalSeconds || totalSeconds <= 0) {
+    roundTimerTotal = 0;
+    roundTimerRemaining = 0;
+    vinylTimerWidget.style.display = "none";
+    return;
+  }
+  roundTimerTotal = totalSeconds;
+  roundTimerRemaining = totalSeconds;
+  vinylTimerWidget.style.display = "inline-flex";
+  vinylTimerWidget.classList.remove("paused", "urgent");
+  updateVinylTimerVisuals();
+
+  roundTimerInterval = setInterval(() => {
+    if (isRoundPaused) return;
+    roundTimerRemaining -= 0.25;
+    if (roundTimerRemaining <= 0) {
+      roundTimerRemaining = 0;
+      updateVinylTimerVisuals();
+      stopRoundTimer();
+      onRoundTimerExpired();
+    } else {
+      updateVinylTimerVisuals();
+    }
+  }, 250);
+}
+
+function onRoundTimerExpired() {
+  if (mpRole === "guest") return; // Host authoritatively ends the round
+  if (mpRole === "host") {
+    if (!mpRoundRevealed) {
+      mpPlayers.forEach(p => {
+        if (p.roundStatus === "guessing") {
+          p.roundStatus = "skipped";
+          p.streak = 0;
+        }
+      });
+      mpHostRevealRound(null);
+    }
+    return;
+  }
+  if (!skipBtn.disabled) {
+    skipRound();
+  }
+}
+
+function isGuessMatch(userGuess, track) {
+  const guessKey = getBaseSongKey(userGuess);
+  const targetKey = track.trackKey;
+  const userClean = userGuess.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const targetClean = track.trackName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return guessKey === targetKey || userClean === targetClean || (userClean.length > 3 && targetClean.includes(userClean));
+}
+
+function checkHostAllPlayersFinished() {
+  if (mpRole !== "host" || mpRoundRevealed) return;
+  const allDone = mpPlayers.every(p => p.roundStatus !== "guessing");
+  if (allDone) {
+    mpHostRevealRound(null);
+  }
+}
+
+function mpHostRevealRound(raceWinnerName) {
+  if (mpRoundRevealed) return;
+  mpRoundRevealed = true;
+  clearTimeout(roundOverTimeout);
+  stopRoundTimer();
+
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  const targetKey = currentTrack.trackKey;
+  const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+  const anyoneGuessed = mpPlayers.some(p => p.roundStatus === "guessed");
+
+  guessInput.disabled = true;
+  submitBtn.disabled = true;
+  playBtn.disabled = true;
+  skipBtn.disabled = true;
+  bonusAlbumInput.disabled = true;
+  bonusYearInput.disabled = true;
+  submitBonusBtn.disabled = true;
+  feedback.innerText = "";
+
+  if (anyoneGuessed && !sessionGuessedKeys.has(targetKey)) {
+    sessionGuessedKeys.add(targetKey);
+    sessionGuessedSongs.push({
+      trackKey: targetKey,
+      trackName: currentTrack.trackName,
+      artistName: currentTrack.artistName,
+      points: (hostPlayer && hostPlayer.roundPoints) ? hostPlayer.roundPoints : 0
+    });
+    rebuildSongDatalist();
+    renderGuessedSongsPanel();
+    if (activeFloatingWindow) {
+      activeFloatingWindow.querySelectorAll(".track-item").forEach(el => {
+        if (el.dataset.trackKey === targetKey) el.classList.add("guessed");
+      });
+    }
+  }
+
+  stopSnippetPlayback();
+  audio.currentTime = randomOffset !== null ? randomOffset : 0;
+  audio.play().catch(() => {});
+
+  mpBroadcast({
+    type: "round_reveal",
+    trackName: currentTrack.trackName,
+    artistName: currentTrack.artistName,
+    collectionName: currentTrack.collectionName || "",
+    releaseYear: currentTrack.releaseYear || "",
+    trackKey: targetKey,
+    winnerName: raceWinnerName || null,
+    anyoneGuessed,
+    players: mpPlayers
+  });
+
+  renderMpScoreboard();
+  const statInfo = getSongAccuracyInfo(targetKey);
+  const extraMeta = [currentTrack.collectionName ? `💿 ${currentTrack.collectionName}` : "", currentTrack.releaseYear ? `📅 ${currentTrack.releaseYear}` : ""]
+    .filter(Boolean).join(" • ");
+  const heading = raceWinnerName
+    ? `🎉 ${raceWinnerName} won the round!`
+    : (anyoneGuessed ? "🎉 Round Complete!" : "⏭️ Round Over");
+  const bannerClass = anyoneGuessed ? "correct-banner" : "skipped-banner";
+  const btnClass = anyoneGuessed ? "next-round-btn" : "next-round-skipped-btn";
+
+  const hostBreakdownHtml = (hostPlayer && hostPlayer.roundStatus === "guessed" && hostPlayer.lastBreakdown)
+    ? buildPointsBreakdownHtml(
+        hostPlayer.lastBreakdown.basePts,
+        hostPlayer.lastBreakdown.speedBonus,
+        hostPlayer.lastBreakdown.speedRank,
+        hostPlayer.lastBreakdown.streakBonus,
+        hostPlayer.lastBreakdown.streak
+      )
+    : "";
+
+  correctPanelContainer.innerHTML = `
+    <div class="${bannerClass}">
+      <h3>${heading}</h3>
+      ${hostBreakdownHtml}
+      <p><strong>${currentTrack.trackName}</strong> by ${currentTrack.artistName}</p>
+      ${extraMeta ? `<p class="banner-song-stats">${extraMeta}</p>` : ""}
+      <p class="banner-song-stats">All-time: Guessed ${statInfo.guessed}× • ${statInfo.pct}% accuracy</p>
+      <button id="next-round-btn" class="${btnClass}">Next Round ➔</button>
+    </div>
+  `;
+
+  document.getElementById("next-round-btn").addEventListener("click", () => {
+    advanceRound();
+  });
+}
+
+function showMpFinalScore(maxPossible) {
+  stopSnippetPlayback();
+  stopRoundTimer();
+  launchCelebration();
+
+  gameView.style.display = "none";
+  gameOverView.style.display = "block";
+
+  const me = mpPlayers.find(p => p.id === mpSelfId);
+  const myScore = me ? me.score : currentScore;
+  finalScoreVal.innerText = myScore;
+  finalScoreDenom.innerText = `/ ${maxPossible}`;
+
+  const isNewHigh = recordHighScore(myScore, maxPossible);
+  if (newHighScoreBadge) {
+    newHighScoreBadge.style.display = isNewHigh ? "block" : "none";
+  }
+
+  mpFinalLeaderboard.style.display = "flex";
+  if (mpTeamMode) {
+    const teamRanked = getTeamScoresList();
+    const topTeam = teamRanked[0];
+    finalScoreRating.innerText = topTeam
+      ? `🏆 Winning Team: ${topTeam.team.name} (${topTeam.score} pts)`
+      : "Match Complete!";
+    mpFinalLeaderboard.innerHTML = teamRanked.map((entry, idx) => `
+      <div class="mp-leaderboard-row ${idx === 0 ? "winner" : ""}" style="border-left: 4px solid ${entry.team.color};">
+        <div>
+          <strong>#${idx + 1} ${entry.team.name}</strong>
+          <div style="font-size:0.76rem; color:#9ca3af;">${entry.members.map(m => `${m.name} (${m.score})`).join(", ")}</div>
+        </div>
+        <span style="color:#34d399; font-weight:700;">${entry.score} pts</span>
+      </div>
+    `).join("");
+  } else {
+    const ranked = mpPlayers.slice().sort((a, b) => b.score - a.score);
+    const topPlayer = ranked[0];
+    finalScoreRating.innerText = topPlayer ? `🏆 Winner: ${topPlayer.name} (${topPlayer.score} pts)` : "Match Complete!";
+    mpFinalLeaderboard.innerHTML = ranked.map((p, idx) => `
+      <div class="mp-leaderboard-row ${idx === 0 ? "winner" : ""}">
+        <span><strong>#${idx + 1}</strong> ${p.isHost ? "👑 " : ""}${p.name}${p.id === mpSelfId ? " (You)" : ""}</span>
+        <span style="color:#34d399; font-weight:700;">${p.score} pts</span>
+      </div>
+    `).join("");
+  }
+
+  continueGameBtn.style.display = mpRole === "guest" ? "none" : "inline-block";
+}
+
+/* ========== CORE GAME LOOP & MOBILE-RELIABLE AUDIO ========== */
+function stopSnippetPlayback() {
+  snippetPlayToken++;
+  clearTimeout(playTimeout);
+  playTimeout = null;
+  if (snippetRafId) {
+    cancelAnimationFrame(snippetRafId);
+    snippetRafId = null;
+  }
+  audio.pause();
+}
+
+window.executeStartMatch = function(count) {
+  poolWarningContainer.innerHTML = "";
+  homeStatus.innerText = "";
+  startGameBtn.disabled = false;
+
+  const allowRepeats = allowRepeatsCb.checked;
+  let pool = allSongs;
+
+  if (!allowRepeats) {
+    pool = allSongs.filter(song => !playedSongKeys.has(song.trackKey));
+  }
+
+  const chosenCount = Math.min(count, pool.length);
+  gamePlaylist = shuffle(pool).slice(0, chosenCount);
+
+  if (!allowRepeats) {
+    gamePlaylist.forEach(s => playedSongKeys.add(s.trackKey));
+    updateHistoryUI();
+  }
+
+  currentRoundIndex = 0;
+  currentScore = 0;
+  soloStreak = 0;
+  scoreVal.innerText = currentScore;
+  totalRoundsNum.innerText = gamePlaylist.length;
+  updateStreakBadgeUI(0);
+
+  if (mpRole === "host") {
+    mpPlayers.forEach(p => {
+      p.score = 0;
+      p.streak = 0;
+      p.roundStatus = "guessing";
+      p.roundPoints = 0;
+      p.albumWon = false;
+      p.yearWon = false;
+    });
+  }
+
+  homeView.style.display = "none";
+  gameOverView.style.display = "none";
+  gameView.style.display = "block";
+  updateTopBanner();
+
+  loadRound();
+};
+
+function loadRound() {
+  clearTimeout(roundOverTimeout);
+  stopSnippetPlayback();
+  stopRoundTimer();
+
+  selectedTierIndex = 0;
+  highestTierUsedInRound = 0;
+  roundCorrectCount = 0;
+  mpRoundRevealed = false;
+  isRoundPaused = false;
+  mpTierVotes = {};
+  soloWrongSongs.clear();
+  soloWrongAlbums.clear();
+  soloWrongYears.clear();
+  mpPlayerWrongMap.clear();
+  pausedOverlayBanner.style.display = "none";
+  feedback.innerText = "";
+  correctPanelContainer.innerHTML = "";
+  guessInput.value = "";
+  guessInput.disabled = false;
+  submitBtn.disabled = false;
+  playBtn.disabled = false;
+  skipBtn.disabled = false;
+  roundNum.innerText = currentRoundIndex + 1;
+
+  applyPartySpeakerGuestUI();
+  setupBonusPanelForRound();
+  renderTierButtons();
+
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  audio.src = currentTrack.previewUrl;
+  audio.load();
+  randomOffset = null;
+
+  const settings = getActiveSettings();
+  if (settings.roundTimerSec > 0) {
+    startRoundTimer(settings.roundTimerSec);
+  } else {
+    vinylTimerWidget.style.display = "none";
+  }
+
+  if (mpRole === "host") {
+    mpPlayers.forEach(p => {
+      p.roundStatus = "guessing";
+      p.roundPoints = 0;
+      p.albumWon = false;
+      p.yearWon = false;
+    });
+    renderMpScoreboard();
+
+    let sent = false;
+    const broadcastRoundStart = () => {
+      if (sent) return;
+      sent = true;
+      const trackDuration = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 30;
+      const maxStartFor30s = Math.max(0, trackDuration - 30);
+      randomOffset = settings.startOfSong
+        ? 0
+        : (maxStartFor30s > 0 ? Math.floor(Math.random() * maxStartFor30s) : 0);
+
+      const unguessedNames = allSongs
+        .filter(s => !sessionGuessedKeys.has(s.trackKey))
+        .map(s => s.trackName);
+
+      const snap = getHostActivePoolSnapshot();
+      mpBroadcast({
+        type: "round_start",
+        roundIndex: currentRoundIndex,
+        totalRounds: gamePlaylist.length,
+        previewUrl: currentTrack.previewUrl,
+        randomOffset,
+        songListNames: unguessedNames,
+        mpMode,
+        mpPartySpeaker,
+        mpTeamMode,
+        settings,
+        activeArtists: snap.checkedArtists,
+        activeCustomSongs: snap.checkedCustomSongs,
+        disabledAlbums: snap.disabledSerialized,
+        players: mpPlayers
+      });
+    };
+
+    const onMeta = () => {
+      audio.removeEventListener("loadedmetadata", onMeta);
+      broadcastRoundStart();
+    };
+    audio.addEventListener("loadedmetadata", onMeta);
+    setTimeout(broadcastRoundStart, 1000);
+  } else {
+    mpScoreboard.style.display = "none";
+  }
+}
+
+function playSnippet() {
+  if (isRoundPaused) return;
+  if (mpRole === "guest" && mpPartySpeaker) return;
+  stopSnippetPlayback();
+  const myToken = ++snippetPlayToken;
+
+  if (mpRole === "host" && mpPartySpeaker) {
+    mpBroadcast({
+      type: "host_tier_sync",
+      tierIndex: selectedTierIndex,
+      highestTierUsedInRound
+    });
+  }
+
+  const currentDuration = TIERS[selectedTierIndex].duration;
+  const settings = getActiveSettings();
+  const trackDuration = (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 30;
+  const maxStartFor30s = Math.max(0, trackDuration - 30);
+
+  if (settings.startOfSong) {
+    randomOffset = 0;
+  } else if (randomOffset === null) {
+    randomOffset = maxStartFor30s > 0 ? Math.floor(Math.random() * maxStartFor30s) : 0;
+  }
+  if (randomOffset + 30 > trackDuration) {
+    randomOffset = Math.max(0, trackDuration - 30);
+  }
+
+  try {
+    audio.currentTime = randomOffset;
+  } catch (e) {}
+
+  // Initiate play() directly inside the user gesture so mobile Safari/Chrome never blocks it
+  const playPromise = audio.play();
+  if (!playPromise || typeof playPromise.then !== "function") return;
+
+  playPromise.then(() => {
+    if (myToken !== snippetPlayToken) return;
+    // Wait until audio actually starts advancing before counting duration (fixes 0.1s mobile latency)
+    const initialPos = audio.currentTime;
+    let playbackStartedAt = null;
+    const isShortSnippet = currentDuration < 0.5;
+    const targetMs = currentDuration * 1000;
+    // Add tiny hardware ramp cushion for 0.1s snippets on mobile touch devices
+    const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    const effectiveMs = (isShortSnippet && isTouch) ? Math.max(targetMs, 160) : targetMs;
+
+    const monitorPlayback = (now) => {
+      if (myToken !== snippetPlayToken || audio.paused) return;
+      const moved = (audio.currentTime - initialPos) > 0.002 || (audio.readyState >= 3 && !audio.seeking);
+      if (playbackStartedAt === null && moved) {
+        playbackStartedAt = now;
+      }
+      if (playbackStartedAt !== null && (now - playbackStartedAt) >= effectiveMs) {
+        audio.pause();
+        return;
+      }
+      snippetRafId = requestAnimationFrame(monitorPlayback);
+    };
+    snippetRafId = requestAnimationFrame(monitorPlayback);
+
+    // Hard safety fallback in case rAF is throttled
+    playTimeout = setTimeout(() => {
+      if (myToken === snippetPlayToken) {
+        audio.pause();
+      }
+    }, effectiveMs + 600);
+  }).catch(() => {
+    if (myToken !== snippetPlayToken) return;
+    feedback.className = "message wrong";
+    feedback.innerText = "Audio blocked. Tap Play Snippet again.";
+  });
+}
+
+function handleGuess() {
+  if (isRoundPaused || mpRoundRevealed) return;
+  const userGuess = guessInput.value.trim();
+  if (!userGuess) return;
+
+  if (mpRole === "guest") {
+    if (!mpHostConn || !mpHostConn.open || mpRoundRevealed) return;
+    submitBtn.disabled = true;
+    feedback.className = "message info";
+    feedback.innerText = "Checking guess...";
+    mpHostConn.send({
+      type: "submit_guess",
+      guess: userGuess,
+      highestTierUsedInRound
+    });
+    return;
+  }
+
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  const targetKey = currentTrack.trackKey;
+  const settings = getActiveSettings();
+
+  if (isGuessMatch(userGuess, currentTrack)) {
+    const basePts = TIERS[highestTierUsedInRound].points;
+    let speedBonus = 0;
+    let streakBonus = 0;
+
+    let mySpeedRank = 0;
+    let myStreakNow = 0;
+    if (mpRole === "host") {
+      const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+      if (hostPlayer) {
+        mySpeedRank = roundCorrectCount + 1;
+        hostPlayer.streak = (hostPlayer.streak || 0) + 1;
+        myStreakNow = hostPlayer.streak;
+        if (settings.streakSpeed) {
+          speedBonus = SPEED_BONUSES[Math.min(roundCorrectCount, SPEED_BONUSES.length - 1)] || 10;
+          if (hostPlayer.streak >= 2) {
+            streakBonus = Math.min(250, (hostPlayer.streak - 1) * 50);
+          }
+        }
+        roundCorrectCount++;
+        const roundPts = basePts + speedBonus + streakBonus;
+        currentScore += roundPts;
+        scoreVal.innerText = currentScore;
+        hostPlayer.score = currentScore;
+        hostPlayer.roundStatus = "guessed";
+        hostPlayer.roundPoints = roundPts;
+        hostPlayer.lastBreakdown = { basePts, speedBonus, speedRank: mySpeedRank, streakBonus, streak: myStreakNow };
+        updateStreakBadgeUI(hostPlayer.streak);
+      }
+      delete mpTierVotes[mpSelfId];
+    } else {
+      soloStreak++;
+      myStreakNow = soloStreak;
+      if (settings.streakSpeed && soloStreak >= 2) {
+        streakBonus = Math.min(250, (soloStreak - 1) * 50);
+      }
+      const roundPts = basePts + streakBonus;
+      currentScore += roundPts;
+      scoreVal.innerText = currentScore;
+      updateStreakBadgeUI(soloStreak);
+    }
+
+    const totalAwarded = basePts + speedBonus + streakBonus;
+    const breakdownHtml = buildPointsBreakdownHtml(basePts, speedBonus, mySpeedRank, streakBonus, myStreakNow);
+    launchCelebration();
+    feedback.innerText = "";
+
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+    playBtn.disabled = true;
+    skipBtn.disabled = true;
+
+    recordSongOutcome(currentTrack, "guessed");
+
+    if (mpRole === "host") {
+      const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+      mpBroadcast({ type: "players_update", players: mpPlayers });
+      mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+      renderMpScoreboard();
+      renderTierButtons();
+
+      if (mpMode === "race" || mpPlayers.every(p => p.roundStatus !== "guessing")) {
+        mpHostRevealRound(mpMode === "race" ? (hostPlayer ? hostPlayer.name : "Host") : null);
+      } else {
+        checkHostTierVoteThreshold();
+        correctPanelContainer.innerHTML = `
+          <div class="correct-banner">
+            <h3>🎉 You got it! (+${totalAwarded} pts)</h3>
+            ${breakdownHtml}
+            <p>Waiting for other players to finish...</p>
+            <button id="mp-reveal-now-btn" class="next-round-btn">Reveal Round Now</button>
+          </div>
+        `;
+        document.getElementById("mp-reveal-now-btn").addEventListener("click", () => {
+          mpHostRevealRound(null);
+        });
+      }
+      return;
+    }
+
+    stopRoundTimer();
+
+    if (!sessionGuessedKeys.has(targetKey)) {
+      sessionGuessedKeys.add(targetKey);
+      sessionGuessedSongs.push({
+        trackKey: targetKey,
+        trackName: currentTrack.trackName,
+        artistName: currentTrack.artistName,
+        points: totalAwarded
+      });
+      rebuildSongDatalist();
+      renderGuessedSongsPanel();
+      if (activeFloatingWindow) {
+        activeFloatingWindow.querySelectorAll(".track-item").forEach(el => {
+          if (el.dataset.trackKey === targetKey) {
+            el.classList.add("guessed");
+          }
+        });
+      }
+    }
+
+    stopSnippetPlayback();
+    audio.currentTime = randomOffset !== null ? randomOffset : 0;
+    audio.play().catch(() => {});
+
+    const statInfo = getSongAccuracyInfo(targetKey);
+    const extraMeta = [currentTrack.collectionName ? `💿 ${currentTrack.collectionName}` : "", currentTrack.releaseYear ? `📅 ${currentTrack.releaseYear}` : ""]
+      .filter(Boolean).join(" • ");
+
+    correctPanelContainer.innerHTML = `
+      <div class="correct-banner">
+        <h3>🎉 Correct! (+${totalAwarded} pts)</h3>
+        ${breakdownHtml}
+        <p><strong>${currentTrack.trackName}</strong> by ${currentTrack.artistName}</p>
+        ${extraMeta ? `<p class="banner-song-stats">${extraMeta}</p>` : ""}
+        <p class="banner-song-stats">All-time: Guessed ${statInfo.guessed}× • ${statInfo.pct}% accuracy</p>
+        <button id="next-round-btn" class="next-round-btn">Next Round ➔</button>
+      </div>
+    `;
+
+    document.getElementById("next-round-btn").addEventListener("click", () => {
+      advanceRound();
+    });
+
+    roundOverTimeout = setTimeout(() => {
+      advanceRound();
+    }, 30000);
+
+  } else {
+    recordSongOutcome(currentTrack, "wrong");
+    feedback.className = "message wrong";
+    const wrongSets = mpRole === "host"
+      ? getPlayerWrongSets(mpSelfId)
+      : { songs: soloWrongSongs, albums: soloWrongAlbums, years: soloWrongYears };
+    const normGuess = normalizeWrongGuessKey(userGuess);
+    const alreadyGuessedWrong = normGuess && wrongSets.songs.has(normGuess);
+
+    if (alreadyGuessedWrong) {
+      feedback.innerText = "Already guessed that — no extra penalty! Try a different song.";
+    } else {
+      if (normGuess) wrongSets.songs.add(normGuess);
+      if (settings.penalizeWrong) {
+        const penalty = settings.wrongPenalty;
+        currentScore = Math.max(0, currentScore - penalty);
+        scoreVal.innerText = currentScore;
+        if (mpRole === "host") {
+          const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+          if (hostPlayer) hostPlayer.score = currentScore;
+          mpBroadcast({ type: "players_update", players: mpPlayers });
+          renderMpScoreboard();
+        }
+        feedback.innerText = `Not quite! -${penalty} pts. Try another guess or select a longer time.`;
+      } else {
+        feedback.innerText = "Not quite! Try another guess or select a longer time.";
+      }
+    }
+  }
+}
+
+function skipRound() {
+  if (isRoundPaused || mpRoundRevealed) return;
+  if (mpRole === "guest") {
+    if (!mpHostConn || !mpHostConn.open || mpRoundRevealed) return;
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+    playBtn.disabled = true;
+    skipBtn.disabled = true;
+    feedback.className = "message info";
+    feedback.innerText = "⏭️ Skipped — waiting for other players...";
+    mpHostConn.send({ type: "player_skip" });
+    return;
+  }
+
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  feedback.innerText = "";
+
+  guessInput.disabled = true;
+  submitBtn.disabled = true;
+  playBtn.disabled = true;
+  skipBtn.disabled = true;
+
+  recordSongOutcome(currentTrack, "skipped");
+
+  if (mpRole === "host") {
+    const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
+    if (hostPlayer) {
+      hostPlayer.roundStatus = "skipped";
+      hostPlayer.roundPoints = 0;
+      hostPlayer.streak = 0;
+      updateStreakBadgeUI(0);
+    }
+    delete mpTierVotes[mpSelfId];
+    mpBroadcast({ type: "players_update", players: mpPlayers });
+    mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
+    renderMpScoreboard();
+    renderTierButtons();
+
+    if (mpPlayers.every(p => p.roundStatus !== "guessing")) {
+      mpHostRevealRound(null);
+    } else {
+      checkHostTierVoteThreshold();
+      correctPanelContainer.innerHTML = `
+        <div class="skipped-banner">
+          <h3>⏭️ You Skipped</h3>
+          <p>Waiting for other players to finish...</p>
+          <button id="mp-reveal-now-btn" class="next-round-skipped-btn">Reveal Round Now</button>
+        </div>
+      `;
+      document.getElementById("mp-reveal-now-btn").addEventListener("click", () => {
+        mpHostRevealRound(null);
+      });
+    }
+    return;
+  }
+
+  soloStreak = 0;
+  updateStreakBadgeUI(0);
+  stopRoundTimer();
+  stopSnippetPlayback();
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+
+  const statInfo = getSongAccuracyInfo(currentTrack.trackKey);
+  const extraMeta = [currentTrack.collectionName ? `💿 ${currentTrack.collectionName}` : "", currentTrack.releaseYear ? `📅 ${currentTrack.releaseYear}` : ""]
+    .filter(Boolean).join(" • ");
+
+  correctPanelContainer.innerHTML = `
+    <div class="skipped-banner">
+      <h3>⏭️ Song Skipped</h3>
+      <p>It was <strong>${currentTrack.trackName}</strong> by ${currentTrack.artistName}</p>
+      ${extraMeta ? `<p class="banner-song-stats">${extraMeta}</p>` : ""}
+      <p class="banner-song-stats">All-time: Guessed ${statInfo.guessed}× • ${statInfo.pct}% accuracy</p>
+      <button id="next-round-skipped-btn" class="next-round-skipped-btn">Next Round ➔</button>
+    </div>
+  `;
+
+  document.getElementById("next-round-skipped-btn").addEventListener("click", () => {
+    advanceRound();
+  });
+
+  roundOverTimeout = setTimeout(() => {
+    advanceRound();
+  }, 30000);
+}
+
+function advanceRound() {
+  clearTimeout(roundOverTimeout);
+  stopRoundTimer();
+  currentRoundIndex++;
+  if (currentRoundIndex < gamePlaylist.length) {
+    loadRound();
+  } else {
+    showFinalScore();
+  }
+}
+
+function showFinalScore() {
+  const maxPossible = gamePlaylist.length * 1000;
+  if (mpRole === "host") {
+    mpBroadcast({ type: "match_over", players: mpPlayers, maxPossible });
+    showMpFinalScore(maxPossible);
+    return;
+  }
+
+  stopSnippetPlayback();
+  stopRoundTimer();
+  launchCelebration();
+
+  gameView.style.display = "none";
+  gameOverView.style.display = "block";
+  mpFinalLeaderboard.style.display = "none";
+  continueGameBtn.style.display = "inline-block";
+
+  finalScoreVal.innerText = currentScore;
+  finalScoreDenom.innerText = `/ ${maxPossible}`;
+  const isNewHigh = recordHighScore(currentScore, maxPossible);
+  if (newHighScoreBadge) {
+    newHighScoreBadge.style.display = isNewHigh ? "block" : "none";
+  }
+
+  const ratio = currentScore / maxPossible;
+  if (ratio >= 0.85) {
+    finalScoreRating.innerText = "🔥 Superhuman Ear! Perfect Mastery!";
+  } else if (ratio >= 0.65) {
+    finalScoreRating.innerText = "⭐ Incredible Music Knowledge!";
+  } else if (ratio >= 0.40) {
+    finalScoreRating.innerText = "👏 Great Job! Keep Practicing!";
+  } else {
+    finalScoreRating.innerText = "🎵 Nice Attempt! Try More Snippets!";
+  }
+}
+
+function navigateToHome(fromHostBroadcast = false) {
+  closeActiveFloatingWindow();
+  clearTimeout(roundOverTimeout);
+  stopSnippetPlayback();
+  stopRoundTimer();
+
+  if (mpRole === "host" && !fromHostBroadcast) {
+    mpBroadcast({ type: "return_lobby", players: mpPlayers });
+  }
+
+  gameView.style.display = "none";
+  gameOverView.style.display = "none";
+  homeView.style.display = "block";
+
+  startGameBtn.disabled = false;
+  homeStatus.innerText = "";
+  addArtistFeedback.innerText = "";
+  addSongFeedback.innerText = "";
+  poolWarningContainer.innerHTML = "";
+  updateTopBanner();
+  updateHistoryUI();
+}
+
+/* ========== DESKTOP KEYBOARD SHORTCUTS ========== */
+document.addEventListener("keydown", (e) => {
+  if (gameView.style.display !== "block" || isRoundPaused || mpRoundRevealed) return;
+  const tag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (mpRole === "guest" && mpPartySpeaker) return;
+
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!playBtn.disabled) playSnippet();
+  } else if (e.key >= "1" && e.key <= "9") {
+    const idx = parseInt(e.key, 10) - 1;
+    if (idx >= 0 && idx < TIERS.length && !playBtn.disabled) {
+      e.preventDefault();
+      selectedTierIndex = idx;
+      if (selectedTierIndex > highestTierUsedInRound) {
+        highestTierUsedInRound = selectedTierIndex;
+      }
+      renderTierButtons();
+      playSnippet();
+    }
+  }
+});
+
+navHomeBtn.addEventListener("click", () => navigateToHome(false));
+
+continueGameBtn.addEventListener("click", () => {
+  gameOverView.style.display = "none";
+  homeView.style.display = "block";
+  prepareMatchStart();
+});
+
+returnHomeBtn.addEventListener("click", () => navigateToHome(false));
+
+startGameBtn.addEventListener("click", startLoadingGame);
+playBtn.addEventListener("click", playSnippet);
+skipBtn.addEventListener("click", skipRound);
+submitBtn.addEventListener("click", handleGuess);
+guessInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleGuess();
+});
+</script>
+</body>
+</html>
