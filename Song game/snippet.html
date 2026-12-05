@@ -2076,10 +2076,33 @@
     border-color: #ef4444;
     background: rgba(239, 68, 68, 0.25);
   }
+  .skip-row {
+    margin-top: 1.15rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #2e274b;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  #skip-btn.confirming-skip {
+    background: #ef4444 !important;
+    color: #fff !important;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+  }
   @media (max-width: 700px) {
     .hl-arena, .lyric-options-grid { grid-template-columns: 1fr; }
     .mode-switcher { flex-wrap: wrap; }
     .mode-switch-btn { flex: 1 1 45%; font-size: 0.82rem; padding: 0.45rem 0.4rem; }
+    .skip-row {
+      margin-top: 1.5rem;
+      padding-top: 0.9rem;
+    }
+    #skip-btn {
+      width: 100%;
+      max-width: 240px;
+      min-height: 42px;
+    }
   }
 
   @media (max-width: 700px) {
@@ -2511,14 +2534,16 @@
 
         <div class="action-row">
           <button id="play-btn" class="primary-action">Play Snippet</button>
-          <button id="skip-btn" class="secondary">Skip Song</button>
+          <button id="host-reveal-round-btn" class="secondary" style="display:none;">Reveal Round</button>
         </div>
 
-        <input type="text" id="guess-input" placeholder="Type song name (or click from album)..." list="song-list" autocomplete="off" />
-        <datalist id="song-list"></datalist>
+        <div id="guess-controls-wrap">
+          <input type="text" id="guess-input" placeholder="Type song name (or click from album)..." list="song-list" autocomplete="off" />
+          <datalist id="song-list"></datalist>
 
-        <br />
-        <button id="submit-btn">Submit Guess</button>
+          <br />
+          <button id="submit-btn">Submit Guess</button>
+        </div>
 
         <div id="bonus-guess-panel" class="bonus-guess-panel" style="display:none;">
           <div class="bonus-guess-header">
@@ -2531,6 +2556,10 @@
             <button id="submit-bonus-btn" class="secondary">Check Bonus</button>
           </div>
           <div id="bonus-status-line" class="bonus-status-line"></div>
+        </div>
+
+        <div class="skip-row" id="skip-row">
+          <button id="skip-btn" class="secondary">Skip Song</button>
         </div>
 
         <div id="feedback" class="message"></div>
@@ -2731,6 +2760,12 @@ let buzzerSecondsLeft = 0;
 let myPowerUps = { mute: true, scramble: true, doubleDown: true };
 let activeRoundDebuffs = { muted: false, scrambledUntil: 0, doubleDown: false };
 let scrambleRestoreTimeout = null;
+
+// Skip confirmation & Party Speaker 2s Play Cooldown state
+let skipConfirmArmed = false;
+let skipConfirmTimeout = null;
+let playCooldownUntil = 0;
+let playCooldownInterval = null;
 let mpPlayers = [];
 let mpConnections = new Map();
 let mpHostConn = null;
@@ -2797,6 +2832,9 @@ const totalRoundsNum = document.getElementById("total-rounds-num");
 const scoreVal = document.getElementById("score-val");
 const tierButtonsContainer = document.getElementById("tier-buttons");
 const playBtn = document.getElementById("play-btn");
+const hostRevealRoundBtn = document.getElementById("host-reveal-round-btn");
+const guessControlsWrap = document.getElementById("guess-controls-wrap");
+const skipRow = document.getElementById("skip-row");
 const skipBtn = document.getElementById("skip-btn");
 const submitBtn = document.getElementById("submit-btn");
 const guessInput = document.getElementById("guess-input");
@@ -4155,8 +4193,17 @@ sidebarSearchInput.addEventListener("keydown", (e) => {
   }
 });
 
+function getCompetingPlayers() {
+  if (mpPartySpeaker) return mpPlayers.filter(p => !p.isHost);
+  return mpPlayers;
+}
+
+function isSpectatorHost() {
+  return mpRole === "host" && mpPartySpeaker;
+}
+
 function getActiveVotingPlayerCount() {
-  return mpPlayers.filter(p => p.roundStatus === "guessing").length;
+  return getCompetingPlayers().filter(p => p.roundStatus === "guessing").length;
 }
 
 function getRequiredTierVotes() {
@@ -4221,29 +4268,65 @@ async function fetchArtistTracks(artistName) {
   const artistData = await verifyArtistExists(artistName);
   if (!artistData) return [];
 
-  const albumData = await jsonp(`https://itunes.apple.com/lookup?id=${artistData.artistId}&entity=album&limit=60`);
-  if (!albumData || !albumData.results) return [];
+  const disabledKey = Object.keys(artistDisabledAlbums).find(k => k.toLowerCase() === artistName.toLowerCase());
+  const disabledSet = (disabledKey && artistDisabledAlbums[disabledKey]) ? artistDisabledAlbums[disabledKey] : new Set();
 
-  const disabledSet = artistDisabledAlbums[artistName] || new Set();
-  const allowedAlbumIds = new Set();
-  albumData.results.forEach(item => {
-    if (item.collectionType === "Album" && item.collectionId) {
-      if (!disabledSet.has(item.collectionId)) {
-        allowedAlbumIds.add(item.collectionId);
-      }
-    }
-  });
-
-  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=200`);
   const tracks = [];
   const seenBaseKeys = new Set();
-  
+
+  // If the user has filtered specific albums for this artist, look up ONLY the enabled albums directly
+  if (disabledSet.size > 0) {
+    const albumData = await jsonp(`https://itunes.apple.com/lookup?id=${artistData.artistId}&entity=album&limit=60`);
+    if (!albumData || !albumData.results) return [];
+
+    const seenAlbumNames = new Set();
+    const enabledAlbumIds = [];
+    albumData.results.forEach(item => {
+      if (item.collectionType === "Album" && item.collectionId && item.collectionName) {
+        const clean = item.collectionName.toLowerCase();
+        if (!seenAlbumNames.has(clean)) {
+          seenAlbumNames.add(clean);
+          if (!disabledSet.has(item.collectionId)) {
+            enabledAlbumIds.push(item.collectionId);
+          }
+        }
+      }
+    });
+
+    if (enabledAlbumIds.length === 0) return [];
+
+    for (let i = 0; i < enabledAlbumIds.length; i += 15) {
+      const batchIds = enabledAlbumIds.slice(i, i + 15).join(",");
+      const batchData = await jsonp(`https://itunes.apple.com/lookup?id=${batchIds}&entity=song`);
+      if (batchData && batchData.results) {
+        batchData.results.forEach(item => {
+          if (item.wrapperType === "track" && item.kind === "song" && item.trackName && item.previewUrl) {
+            const baseKey = getBaseSongKey(item.trackName);
+            if (!seenBaseKeys.has(baseKey)) {
+              seenBaseKeys.add(baseKey);
+              tracks.push({
+                trackKey: baseKey,
+                trackName: item.trackName,
+                artistName: item.artistName,
+                previewUrl: item.previewUrl,
+                collectionName: item.collectionName || "",
+                releaseYear: item.releaseDate ? String(item.releaseDate).slice(0, 4) : "",
+                artworkUrl: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "300x300") : "",
+                popularityRank: tracks.length + 1
+              });
+            }
+          }
+        });
+      }
+    }
+    return tracks;
+  }
+
+  // Full catalog enabled
+  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=200`);
   if (data && data.results) {
     data.results.forEach(item => {
       if (item.trackName && item.previewUrl) {
-        if (allowedAlbumIds.size > 0 && item.collectionId && !allowedAlbumIds.has(item.collectionId)) {
-          return;
-        }
         const baseKey = getBaseSongKey(item.trackName);
         if (!seenBaseKeys.has(baseKey)) {
           seenBaseKeys.add(baseKey);
@@ -4439,7 +4522,7 @@ function pickBalancedTeamId() {
 }
 
 function renderTeamPicker() {
-  if (!mpTeamMode || mpRole === "solo") {
+  if (!mpTeamMode || mpRole === "solo" || isSpectatorHost()) {
     mpTeamPickerWrap.style.display = "none";
     return;
   }
@@ -4549,7 +4632,7 @@ function renderMpPlayersLobby() {
 
 function getTeamScoresList() {
   const map = new Map();
-  mpPlayers.forEach(p => {
+  getCompetingPlayers().forEach(p => {
     const t = getTeamObj(p.teamId);
     if (!map.has(t.id)) {
       map.set(t.id, { team: t, score: 0, members: [] });
@@ -4599,7 +4682,7 @@ function renderMpScoreboard() {
     return;
   }
 
-  const sorted = mpPlayers.slice().sort((a, b) => b.score - a.score);
+  const sorted = getCompetingPlayers().slice().sort((a, b) => b.score - a.score);
   sorted.forEach(p => {
     const pill = document.createElement("div");
     let cls = "mp-score-pill";
@@ -5038,6 +5121,15 @@ function handleHostIncomingMessage(conn, msg) {
     return;
   }
 
+  if (msg.type === "request_play_snippet" && mpPartySpeaker && !mpRoundRevealed && !isRoundPaused) {
+    if (Date.now() < playCooldownUntil) return;
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    startPlayBtnCooldown(2000, player ? player.name : "Player");
+    mpBroadcast({ type: "play_cooldown", durationMs: 2000, triggeredBy: player ? player.name : "Player" });
+    playSnippet(true);
+    return;
+  }
+
   if (msg.type === "vote_tier" && !mpRoundRevealed && !isRoundPaused && mpPartySpeaker) {
     const player = mpPlayers.find(p => p.id === conn.peer);
     if (!player || player.roundStatus !== "guessing") return;
@@ -5236,6 +5328,11 @@ function handleGuestIncomingMessage(msg) {
 
   if (msg.type === "sabotage_hit") {
     applySabotageEffectOnSelf(msg.powerUp, msg.fromName);
+    return;
+  }
+
+  if (msg.type === "play_cooldown") {
+    startPlayBtnCooldown(msg.durationMs || 2000, msg.triggeredBy || "");
     return;
   }
 
@@ -5476,28 +5573,69 @@ function updateStreakBadgeUI(streak) {
   }
 }
 
+function startPlayBtnCooldown(durationMs = 2000, triggeredBy = "") {
+  playCooldownUntil = Date.now() + durationMs;
+  clearInterval(playCooldownInterval);
+  const updateCooldownBtn = () => {
+    const remMs = playCooldownUntil - Date.now();
+    if (remMs <= 0 || mpRoundRevealed) {
+      clearInterval(playCooldownInterval);
+      playCooldownInterval = null;
+      playBtn.innerText = "Play Snippet";
+      if (!isRoundPaused && !mpRoundRevealed && !activeRoundDebuffs.muted) {
+        playBtn.disabled = false;
+      }
+    } else {
+      const secs = Math.ceil(remMs / 1000);
+      playBtn.disabled = true;
+      playBtn.innerText = `Play Snippet (${secs}s)`;
+    }
+  };
+  updateCooldownBtn();
+  playCooldownInterval = setInterval(updateCooldownBtn, 200);
+}
+
 function applyPartySpeakerGuestUI() {
   if (mpRole === "guest" && mpPartySpeaker) {
     partySpeakerBanner.style.display = "flex";
-    partySpeakerBanner.innerText = "🔊 Party Speaker Mode — Audio plays on Host! Tap any duration to vote (2/3 majority changes time).";
-    playBtn.style.display = "none";
+    partySpeakerBanner.innerText = "🔊 Party Speaker Mode — Tap Play Snippet to play on Host's speaker (2s cooldown), or tap a duration to vote (2/3 majority).";
+    playBtn.style.display = "inline-block";
+    playBtn.disabled = false;
+    hostRevealRoundBtn.style.display = "none";
+    guessControlsWrap.style.display = "block";
+    skipRow.style.display = "flex";
     tierButtonsContainer.style.pointerEvents = "auto";
     tierButtonsContainer.style.opacity = "1";
   } else if (mpRole === "host" && mpPartySpeaker) {
     partySpeakerBanner.style.display = "flex";
-    partySpeakerBanner.innerText = "🔊 Party Speaker Active — Tap a duration to vote with players (2/3 majority switches time).";
+    partySpeakerBanner.innerText = "🔊 Host Mode (Speaker Only) — Players vote on duration (2/3 majority) and compete on the leaderboard.";
     playBtn.style.display = "inline-block";
     playBtn.disabled = false;
-    tierButtonsContainer.style.pointerEvents = "auto";
-    tierButtonsContainer.style.opacity = "1";
+    hostRevealRoundBtn.style.display = "inline-block";
+    guessControlsWrap.style.display = "none";
+    skipRow.style.display = "none";
+    bonusGuessPanel.style.display = "none";
+    powerupBar.style.display = "none";
+    buzzerZone.style.display = "none";
+    tierButtonsContainer.style.pointerEvents = "none";
+    tierButtonsContainer.style.opacity = "0.9";
   } else {
     partySpeakerBanner.style.display = "none";
     playBtn.style.display = "inline-block";
     playBtn.disabled = false;
+    hostRevealRoundBtn.style.display = "none";
+    guessControlsWrap.style.display = "block";
+    skipRow.style.display = "flex";
     tierButtonsContainer.style.pointerEvents = "auto";
     tierButtonsContainer.style.opacity = "1";
   }
 }
+
+hostRevealRoundBtn.addEventListener("click", () => {
+  if (mpRole === "host" && !mpRoundRevealed) {
+    mpHostRevealRound(null);
+  }
+});
 
 function normalizeWrongGuessKey(str) {
   if (!str) return "";
@@ -5569,6 +5707,7 @@ function handleHostTierVote(voterId, tierIndex) {
   if (mpRole !== "host" || mpRoundRevealed || isRoundPaused) return;
   const voter = mpPlayers.find(p => p.id === voterId);
   if (!voter || voter.roundStatus !== "guessing") return;
+  if (mpPartySpeaker && voter.isHost) return;
   mpTierVotes[voterId] = tierIndex;
   mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
   renderTierButtons();
@@ -5581,7 +5720,7 @@ function checkHostTierVoteThreshold() {
   const counts = {};
   Object.entries(mpTierVotes).forEach(([pid, tIdx]) => {
     const p = mpPlayers.find(pl => pl.id === pid);
-    if (p && p.roundStatus === "guessing") {
+    if (p && p.roundStatus === "guessing" && !(mpPartySpeaker && p.isHost)) {
       counts[tIdx] = (counts[tIdx] || 0) + 1;
     }
   });
@@ -5609,7 +5748,7 @@ function setupBonusPanelForRound() {
   bonusYearInput.value = "";
   bonusStatusLine.innerText = "";
 
-  if (settings.albumYearBonus) {
+  if (settings.albumYearBonus && !isSpectatorHost()) {
     bonusGuessPanel.style.display = "block";
     bonusAlbumInput.disabled = false;
     bonusYearInput.disabled = false;
@@ -5879,7 +6018,9 @@ function isGuessMatch(userGuess, track) {
 
 function checkHostAllPlayersFinished() {
   if (mpRole !== "host" || mpRoundRevealed) return;
-  const allDone = mpPlayers.every(p => p.roundStatus !== "guessing");
+  const competing = getCompetingPlayers();
+  if (competing.length === 0) return;
+  const allDone = competing.every(p => p.roundStatus !== "guessing");
   if (allDone) {
     mpHostRevealRound(null);
   }
@@ -5983,7 +6124,8 @@ function mpHostRevealRound(raceWinnerName) {
 
 function computeMpSuperlatives() {
   const awards = [];
-  const withFastest = mpPlayers
+  const competing = getCompetingPlayers();
+  const withFastest = competing
     .filter(p => p.stats && p.stats.correctCount > 0)
     .map(p => ({ p, avgSec: (p.stats.totalGuessTimeMs / p.stats.correctCount) / 1000 }))
     .sort((a, b) => a.avgSec - b.avgSec);
@@ -5995,7 +6137,7 @@ function computeMpSuperlatives() {
     });
   }
 
-  const withWrong = mpPlayers
+  const withWrong = competing
     .filter(p => p.stats && p.stats.totalWrong > 0)
     .sort((a, b) => b.stats.totalWrong - a.stats.totalWrong);
   if (withWrong.length > 0) {
@@ -6006,7 +6148,7 @@ function computeMpSuperlatives() {
     });
   }
 
-  const withClutch = mpPlayers
+  const withClutch = competing
     .filter(p => p.stats && p.stats.final3Pts > 0)
     .sort((a, b) => b.stats.final3Pts - a.stats.final3Pts);
   if (withClutch.length > 0) {
@@ -6017,7 +6159,7 @@ function computeMpSuperlatives() {
     });
   }
 
-  const withShort = mpPlayers
+  const withShort = competing
     .filter(p => p.stats && p.stats.ultraShortCorrect > 0)
     .sort((a, b) => b.stats.ultraShortCorrect - a.stats.ultraShortCorrect);
   if (withShort.length > 0) {
@@ -6066,7 +6208,7 @@ function showMpFinalScore(maxPossible, superlatives = []) {
       </div>
     `).join("");
   } else {
-    const ranked = mpPlayers.slice().sort((a, b) => b.score - a.score);
+    const ranked = getCompetingPlayers().slice().sort((a, b) => b.score - a.score);
     const topPlayer = ranked[0];
     finalScoreRating.innerText = topPlayer ? `🏆 Winner: ${topPlayer.name} (${topPlayer.score} pts)` : "Match Complete!";
     mpFinalLeaderboard.innerHTML = ranked.map((p, idx) => `
@@ -6172,6 +6314,11 @@ function loadRound() {
   soloWrongYears.clear();
   soloRoundWrongPenaltyCount = 0;
   soloRoundAccumulatedPenalty = 0;
+  resetSkipConfirmUI();
+  clearInterval(playCooldownInterval);
+  playCooldownInterval = null;
+  playCooldownUntil = 0;
+  playBtn.innerText = "Play Snippet";
   mpPlayerWrongMap.clear();
   pausedOverlayBanner.style.display = "none";
   roundStartedAtMs = Date.now();
@@ -6338,9 +6485,21 @@ function startVisualizerLoop() {
   visualizerRafId = requestAnimationFrame(drawFrame);
 }
 
-function playSnippet() {
+function playSnippet(bypassCooldown = false) {
   if (isRoundPaused) return;
-  if (mpRole === "guest" && mpPartySpeaker) return;
+  if (mpRole === "guest" && mpPartySpeaker) {
+    if (Date.now() < playCooldownUntil) return;
+    if (mpHostConn && mpHostConn.open && !mpRoundRevealed) {
+      startPlayBtnCooldown(2000);
+      mpHostConn.send({ type: "request_play_snippet" });
+    }
+    return;
+  }
+  if (!bypassCooldown && mpRole === "host" && mpPartySpeaker) {
+    if (Date.now() < playCooldownUntil) return;
+    startPlayBtnCooldown(2000, "Host");
+    mpBroadcast({ type: "play_cooldown", durationMs: 2000, triggeredBy: "Host" });
+  }
   if (activeRoundDebuffs.muted) {
     feedback.className = "message wrong";
     feedback.innerText = "🔇 You were Muted by a Sabotage power-up this round!";
@@ -6830,7 +6989,27 @@ returnHomeBtn.addEventListener("click", () => navigateToHome(false));
 
 startGameBtn.addEventListener("click", startLoadingGame);
 playBtn.addEventListener("click", playSnippet);
-skipBtn.addEventListener("click", skipRound);
+function resetSkipConfirmUI() {
+  skipConfirmArmed = false;
+  clearTimeout(skipConfirmTimeout);
+  skipConfirmTimeout = null;
+  skipBtn.classList.remove("confirming-skip");
+  skipBtn.innerText = "Skip Song";
+}
+
+skipBtn.addEventListener("click", () => {
+  if (isRoundPaused || mpRoundRevealed || skipBtn.disabled) return;
+  if (!skipConfirmArmed) {
+    skipConfirmArmed = true;
+    skipBtn.classList.add("confirming-skip");
+    skipBtn.innerText = "Tap Again to Confirm Skip";
+    clearTimeout(skipConfirmTimeout);
+    skipConfirmTimeout = setTimeout(resetSkipConfirmUI, 3500);
+  } else {
+    resetSkipConfirmUI();
+    skipRound();
+  }
+});
 submitBtn.addEventListener("click", handleGuess);
 guessInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleGuess();
@@ -7059,7 +7238,7 @@ function clearHostBuzzerTimer() {
 }
 
 function setupBuzzerUIForRound() {
-  if ((mpRole === "host" || mpRole === "guest") && mpMode === "buzzer" && !mpRoundRevealed) {
+  if ((mpRole === "host" || mpRole === "guest") && mpMode === "buzzer" && !mpRoundRevealed && !isSpectatorHost()) {
     buzzerZone.style.display = "flex";
     bigBuzzerBtn.disabled = false;
     buzzerStatusPill.innerText = "🚨 Hit BUZZ IN as soon as you know the song! (5s to answer)";
@@ -7172,7 +7351,7 @@ function updatePowerUpTargets() {
 }
 
 function setupPowerUpBarUI() {
-  if ((mpRole === "host" || mpRole === "guest") && mpSabotageMode && !mpRoundRevealed) {
+  if ((mpRole === "host" || mpRole === "guest") && mpSabotageMode && !mpRoundRevealed && !isSpectatorHost()) {
     powerupBar.style.display = "flex";
     updatePowerUpTargets();
     const hasOthers = mpPlayers.some(p => p.id !== mpSelfId);
