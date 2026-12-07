@@ -2241,7 +2241,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
-    <span id="app-version-badge" class="version-badge">v2.5</span>
+    <span id="app-version-badge" class="version-badge">v2.6</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2451,6 +2451,7 @@
               <option value="50" selected>-50 pts</option>
               <option value="100">-100 pts</option>
               <option value="150">-150 pts</option>
+              <option value="variable">Variable (5→20→50→100→250)</option>
             </select>
           </div>
           <div class="settings-row">
@@ -2577,6 +2578,7 @@
 
         <div class="action-row">
           <button id="play-btn" class="primary-action">Play Snippet</button>
+          <button id="mp-pause-btn" class="secondary" style="display:none;">⏸ Pause</button>
           <button id="host-reveal-round-btn" class="secondary" style="display:none;">Reveal Round</button>
         </div>
 
@@ -2850,6 +2852,39 @@ function triggerCorrectSfxForRoom() {
     mpBroadcast({ type: "play_correct_sfx" });
   }
 }
+
+function playWarningSoundEffect() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    [880, 660].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.14 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.13);
+    });
+  } catch (e) {}
+}
+
+function getNextWrongPenalty(wrongCountSoFar, settings, isDoubled = false) {
+  let base = 50;
+  if (settings.wrongPenaltyMode === "variable") {
+    base = VARIABLE_PENALTY_STEPS[Math.min(Math.max(0, wrongCountSoFar), VARIABLE_PENALTY_STEPS.length - 1)];
+  } else {
+    base = settings.wrongPenalty || 50;
+  }
+  return base * (isDoubled ? 2 : 1);
+}
 let mpSelfAvatar = "🎧";
 let roundStartedAtMs = 0;
 
@@ -2895,11 +2930,14 @@ const TEAMS = [
   { id: "emerald", name: "Team Emerald", color: "#10b981" }
 ];
 const SPEED_BONUSES = [150, 100, 60, 30, 10];
+const VARIABLE_PENALTY_STEPS = [5, 20, 50, 100, 250, 300];
+let warningSfxPlayedForRound = false;
+let mpPauseVotes = new Set();
 
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
-const APP_VERSION = "v2.5";
+const APP_VERSION = "v2.6";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
@@ -2941,6 +2979,7 @@ const totalRoundsNum = document.getElementById("total-rounds-num");
 const scoreVal = document.getElementById("score-val");
 const tierButtonsContainer = document.getElementById("tier-buttons");
 const playBtn = document.getElementById("play-btn");
+const mpPauseBtn = document.getElementById("mp-pause-btn");
 const hostRevealRoundBtn = document.getElementById("host-reveal-round-btn");
 const guessControlsWrap = document.getElementById("guess-controls-wrap");
 const skipRow = document.getElementById("skip-row");
@@ -3235,14 +3274,25 @@ function saveHighScores() {
   } catch (e) {}
 }
 
+function getBestScoreEntry() {
+  if (highScores.length === 0) return null;
+  return highScores.reduce((best, cur) => (!best || cur.score > best.score ? cur : best), null);
+}
+
 function getBestScoreValue() {
-  if (highScores.length === 0) return 0;
-  return Math.max(...highScores.map(h => h.score));
+  const best = getBestScoreEntry();
+  return best ? best.score : 0;
 }
 
 function renderHighScoresUI() {
-  const best = getBestScoreValue();
-  if (bestScoreVal) bestScoreVal.innerText = best;
+  const bestEntry = getBestScoreEntry();
+  if (bestScoreVal) {
+    if (bestEntry) {
+      bestScoreVal.innerText = bestEntry.holder ? `${bestEntry.score} (${bestEntry.holder})` : String(bestEntry.score);
+    } else {
+      bestScoreVal.innerText = "0";
+    }
+  }
 
   if (!homeHighScoresList) return;
   if (highScores.length === 0) {
@@ -3252,17 +3302,17 @@ function renderHighScoresUI() {
 
   homeHighScoresList.innerHTML = highScores.map((entry, idx) => `
     <div class="high-score-row ${idx === 0 ? 'top-rank' : ''}">
-      <span><strong>#${idx + 1}</strong> ${entry.score} / ${entry.maxScore} (${entry.pct}%)</span>
+      <span><strong>#${idx + 1}</strong> ${entry.score} / ${entry.maxScore} (${entry.pct}%)${entry.holder ? ` <strong style="color:#f472b6;">— ${entry.holder}</strong>` : ""}</span>
       <span style="color:#9ca3af; font-size:0.74rem;">${entry.date}</span>
     </div>
   `).join("");
 }
 
-function recordHighScore(score, maxScore) {
+function recordHighScore(score, maxScore, holder = "") {
   const prevBest = getBestScoreValue();
   const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
   const dateStr = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  highScores.push({ score, maxScore, pct, date: dateStr });
+  highScores.push({ score, maxScore, pct, holder: holder || "", date: dateStr });
   highScores.sort((a, b) => b.score - a.score || b.pct - a.pct);
   highScores = highScores.slice(0, 5);
   saveHighScores();
@@ -3368,9 +3418,11 @@ function syncTimedHintsToggleAvailability() {
 function getActiveSettings() {
   if (mpRole === "guest") return mpSyncedSettings;
   const timerSec = parseInt(roundTimerSelect.value, 10) || 0;
+  const rawPen = wrongPenaltySelect.value;
   return {
     penalizeWrong: penalizeWrongCb.checked,
-    wrongPenalty: parseInt(wrongPenaltySelect.value, 10) || 50,
+    wrongPenaltyMode: rawPen === "variable" ? "variable" : "fixed",
+    wrongPenalty: rawPen === "variable" ? 5 : (parseInt(rawPen, 10) || 50),
     startOfSong: startOfSongCb.checked,
     streakSpeed: streakSpeedCb.checked,
     albumYearBonus: albumYearBonusCb.checked,
@@ -3384,7 +3436,7 @@ function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
       penalizeWrong: penalizeWrongCb.checked,
-      wrongPenaltyAmount: parseInt(wrongPenaltySelect.value, 10) || 50,
+      wrongPenaltyAmount: wrongPenaltySelect.value,
       startOfSong: startOfSongCb.checked,
       streakSpeed: streakSpeedCb.checked,
       albumYearBonus: albumYearBonusCb.checked,
@@ -5314,6 +5366,18 @@ function handleHostIncomingMessage(conn, msg) {
     return;
   }
 
+  if (msg.type === "vote_pause" && !mpRoundRevealed) {
+    const player = mpPlayers.find(p => p.id === conn.peer);
+    if (!player || player.connected === false) return;
+    if (mpPauseVotes.has(conn.peer)) {
+      mpPauseVotes.delete(conn.peer);
+    } else {
+      mpPauseVotes.add(conn.peer);
+    }
+    checkHostPauseVoteThreshold();
+    return;
+  }
+
   if (msg.type === "set_team") {
     const player = mpPlayers.find(p => p.id === conn.peer);
     if (player && TEAMS.some(t => t.id === msg.teamId)) {
@@ -5470,7 +5534,7 @@ function handleHostIncomingMessage(conn, msg) {
         if (normGuess) wrongSets.songs.add(normGuess);
         if (settings.penalizeWrong) {
           if ((player.roundWrongPenaltyCount || 0) < 5) {
-            penalty = settings.wrongPenalty * (player.doubleDownActive ? 2 : 1);
+            penalty = getNextWrongPenalty(player.roundWrongPenaltyCount || 0, settings, Boolean(player.doubleDownActive));
             player.roundWrongPenaltyCount = (player.roundWrongPenaltyCount || 0) + 1;
             player.roundAccumulatedPenalty = (player.roundAccumulatedPenalty || 0) + penalty;
           } else {
@@ -5624,7 +5688,15 @@ function handleGuestIncomingMessage(msg) {
   }
 
   if (msg.type === "game_pause") {
+    mpPauseVotes.clear();
     setRoundPausedState(Boolean(msg.paused), typeof msg.remaining === "number" ? msg.remaining : null, false);
+    updatePauseVoteBtnUI();
+    return;
+  }
+
+  if (msg.type === "pause_votes_update") {
+    mpPauseVotes = new Set(msg.votes || []);
+    updatePauseVoteBtnUI();
     return;
   }
 
@@ -5686,10 +5758,12 @@ function handleGuestIncomingMessage(msg) {
     skipBtn.disabled = false;
     roundNum.innerText = currentRoundIndex + 1;
 
+    mpPauseVotes.clear();
     applyPartySpeakerGuestUI();
     setupBonusPanelForRound();
     setupPowerUpBarUI();
     setupBuzzerUIForRound();
+    updatePauseVoteBtnUI();
     renderTierButtons();
     renderMpScoreboard();
 
@@ -6047,7 +6121,7 @@ function setupBonusPanelForRound() {
     bonusYearInput.disabled = false;
     submitBonusBtn.disabled = false;
     bonusPenaltyNote.innerText = settings.penalizeWrong
-      ? `Wrong bonus: -${settings.wrongPenalty} pts`
+      ? (settings.wrongPenaltyMode === "variable" ? "Wrong bonus: Variable penalty" : `Wrong bonus: -${settings.wrongPenalty} pts`)
       : "Optional extra points";
   } else {
     bonusGuessPanel.style.display = "none";
@@ -6241,15 +6315,71 @@ function setRoundPausedState(paused, syncedRemaining = null, broadcast = true) {
   }
 
   updateVinylTimerVisuals();
+  updatePauseVoteBtnUI();
   if (broadcast && mpRole === "host") {
     mpBroadcast({ type: "game_pause", paused: isRoundPaused, remaining: roundTimerRemaining });
   }
 }
 
+function getPauseVoteRequired() {
+  const active = getCompetingPlayers().filter(p => p.connected !== false).length;
+  return Math.max(1, Math.ceil((2 * active) / 3));
+}
+
+function updatePauseVoteBtnUI() {
+  if (mpRole === "solo" || mpRoundRevealed) {
+    mpPauseBtn.style.display = "none";
+    return;
+  }
+  mpPauseBtn.style.display = "inline-block";
+  mpPauseBtn.disabled = false;
+  if (mpRole === "host") {
+    mpPauseBtn.innerText = isRoundPaused ? "▶ Resume" : "⏸ Pause";
+  } else {
+    const req = getPauseVoteRequired();
+    const count = mpPauseVotes.size;
+    const voted = mpPauseVotes.has(mpSelfId);
+    const label = isRoundPaused ? "▶ Vote Resume" : "⏸ Vote Pause";
+    mpPauseBtn.innerText = `${label} (${count}/${req})${voted ? " ✓" : ""}`;
+  }
+}
+
+function checkHostPauseVoteThreshold() {
+  if (mpRole !== "host" || mpRoundRevealed) return;
+  const req = getPauseVoteRequired();
+  // Clean out disconnected voters
+  const validIds = new Set(getCompetingPlayers().filter(p => p.connected !== false).map(p => p.id));
+  mpPauseVotes.forEach(id => { if (!validIds.has(id)) mpPauseVotes.delete(id); });
+
+  if (mpPauseVotes.size >= req) {
+    mpPauseVotes.clear();
+    mpBroadcast({ type: "pause_votes_update", votes: [] });
+    setRoundPausedState(!isRoundPaused, roundTimerRemaining, true);
+  } else {
+    mpBroadcast({ type: "pause_votes_update", votes: Array.from(mpPauseVotes) });
+  }
+  updatePauseVoteBtnUI();
+}
+
+mpPauseBtn.addEventListener("click", () => {
+  if (mpRoundRevealed) return;
+  if (mpRole === "host") {
+    mpPauseVotes.clear();
+    mpBroadcast({ type: "pause_votes_update", votes: [] });
+    setRoundPausedState(!isRoundPaused, roundTimerRemaining, true);
+    updatePauseVoteBtnUI();
+  } else if (mpRole === "guest" && mpHostConn && mpHostConn.open) {
+    mpHostConn.send({ type: "vote_pause" });
+  }
+});
+
 vinylProgressSvg.addEventListener("click", (e) => {
   e.stopPropagation();
   if (mpRole === "guest" || mpRoundRevealed || roundTimerTotal <= 0) return;
+  mpPauseVotes.clear();
+  if (mpRole === "host") mpBroadcast({ type: "pause_votes_update", votes: [] });
   setRoundPausedState(!isRoundPaused, roundTimerRemaining, true);
+  updatePauseVoteBtnUI();
 });
 
 function startRoundTimer(totalSeconds) {
@@ -6264,6 +6394,7 @@ function startRoundTimer(totalSeconds) {
   }
   roundTimerTotal = totalSeconds;
   roundTimerRemaining = totalSeconds;
+  warningSfxPlayedForRound = totalSeconds <= 10;
   vinylTimerWidget.style.display = "inline-flex";
   vinylTimerWidget.classList.remove("paused", "urgent");
   updateVinylTimerVisuals();
@@ -6271,6 +6402,12 @@ function startRoundTimer(totalSeconds) {
   roundTimerInterval = setInterval(() => {
     if (isRoundPaused) return;
     roundTimerRemaining -= 0.25;
+    if (!warningSfxPlayedForRound && roundTimerRemaining <= 10 && roundTimerRemaining > 0) {
+      warningSfxPlayedForRound = true;
+      if (!(mpRole === "guest" && mpPartySpeaker)) {
+        playWarningSoundEffect();
+      }
+    }
     if (roundTimerRemaining <= 0) {
       roundTimerRemaining = 0;
       updateVinylTimerVisuals();
@@ -6540,12 +6677,23 @@ function showMpFinalScore(maxPossible, superlatives = []) {
   gameView.style.display = "none";
   gameOverView.style.display = "block";
 
+  const competing = getCompetingPlayers();
+  const topRankedPlayer = competing.slice().sort((a, b) => b.score - a.score)[0] || null;
   const me = mpPlayers.find(p => p.id === mpSelfId);
-  const myScore = me ? me.score : currentScore;
-  finalScoreVal.innerText = myScore;
+
+  let displayScore = me ? me.score : currentScore;
+  let scoreHolder = me ? `${getPlayerIcon(me)} ${me.name}` : getPlayerDisplayName();
+
+  if (mpRole === "host" && topRankedPlayer) {
+    // On Host machine, record the match's best score and who got it!
+    displayScore = isSpectatorHost() ? topRankedPlayer.score : Math.max(displayScore, topRankedPlayer.score);
+    scoreHolder = `${getPlayerIcon(topRankedPlayer)} ${topRankedPlayer.name}`;
+  }
+
+  finalScoreVal.innerText = displayScore;
   finalScoreDenom.innerText = `/ ${maxPossible}`;
 
-  const isNewHigh = recordHighScore(myScore, maxPossible);
+  const isNewHigh = recordHighScore(displayScore, maxPossible, scoreHolder);
   if (newHighScoreBadge) {
     newHighScoreBadge.style.display = isNewHigh ? "block" : "none";
   }
@@ -6692,10 +6840,12 @@ function loadRound() {
   skipBtn.disabled = false;
   roundNum.innerText = currentRoundIndex + 1;
 
+  mpPauseVotes.clear();
   applyPartySpeakerGuestUI();
   setupBonusPanelForRound();
   setupPowerUpBarUI();
   setupBuzzerUIForRound();
+  updatePauseVoteBtnUI();
   renderTierButtons();
 
   const currentTrack = gamePlaylist[currentRoundIndex];
@@ -7134,7 +7284,7 @@ function handleGuess() {
         if (mpRole === "host") {
           const hostPlayer = mpPlayers.find(p => p.id === mpSelfId);
           if (hostPlayer && (hostPlayer.roundWrongPenaltyCount || 0) < 5) {
-            const pen = settings.wrongPenalty * (hostPlayer.doubleDownActive ? 2 : 1);
+            const pen = getNextWrongPenalty(hostPlayer.roundWrongPenaltyCount || 0, settings, Boolean(hostPlayer.doubleDownActive));
             hostPlayer.roundWrongPenaltyCount = (hostPlayer.roundWrongPenaltyCount || 0) + 1;
             hostPlayer.roundAccumulatedPenalty = (hostPlayer.roundAccumulatedPenalty || 0) + pen;
             feedback.innerText = `Not quite! -${pen} pts from this round (${hostPlayer.roundWrongPenaltyCount}/5 penalty cap).`;
@@ -7143,7 +7293,7 @@ function handleGuess() {
           }
         } else {
           if (soloRoundWrongPenaltyCount < 5) {
-            const pen = settings.wrongPenalty;
+            const pen = getNextWrongPenalty(soloRoundWrongPenaltyCount, settings, false);
             soloRoundWrongPenaltyCount += 1;
             soloRoundAccumulatedPenalty += pen;
             feedback.innerText = `Not quite! -${pen} pts from this round (${soloRoundWrongPenaltyCount}/5 penalty cap).`;
@@ -7277,7 +7427,8 @@ function showFinalScore() {
 
   finalScoreVal.innerText = currentScore;
   finalScoreDenom.innerText = `/ ${maxPossible}`;
-  const isNewHigh = recordHighScore(currentScore, maxPossible);
+  const soloHolder = mpNameInput.value.trim() || "Solo";
+  const isNewHigh = recordHighScore(currentScore, maxPossible, soloHolder);
   if (newHighScoreBadge) {
     newHighScoreBadge.style.display = isNewHigh ? "block" : "none";
   }
