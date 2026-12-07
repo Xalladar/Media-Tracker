@@ -60,6 +60,37 @@
     font-size: 1.1rem;
     letter-spacing: 0.5px;
   }
+  .version-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #c4b5fd;
+    background: #2a2444;
+    border: 1px solid #5b4b8a;
+    padding: 0.16rem 0.5rem;
+    border-radius: 12px;
+    letter-spacing: 0.4px;
+  }
+  .timed-hint-box {
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 0.5rem 0.85rem;
+    margin: 0 auto 0.9rem auto;
+    max-width: 520px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #e9d5ff;
+  }
+  .timed-hint-label {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.3px;
+    color: #c4b5fd;
+    display: block;
+    margin-bottom: 0.2rem;
+  }
 
   /* Center Arcade Home Button */
   .arcade-home-btn {
@@ -2210,6 +2241,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
+    <span id="app-version-badge" class="version-badge">v2.5</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2453,6 +2485,12 @@
               <option value="300">5 minutes</option>
             </select>
           </div>
+          <div class="settings-row">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;" id="timed-hints-label">
+              <input type="checkbox" id="timed-hints-cb" disabled />
+              <span>💡 Timed Letter Hints (Timer mode only, max 4 letters)</span>
+            </label>
+          </div>
           <div id="history-status" class="history-status-text">Saved played songs: 0</div>
         </div>
 
@@ -2502,6 +2540,11 @@
             </div>
             <div id="vinyl-timer-readout" class="vinyl-timer-readout">0:30</div>
           </div>
+        </div>
+
+        <div id="timed-hint-box" class="timed-hint-box" style="display:none;">
+          <span id="timed-hint-label" class="timed-hint-label">💡 Letter Hint (0/4)</span>
+          <span id="timed-hint-text"></span>
         </div>
 
         <div id="paused-overlay-banner" class="paused-overlay-banner" style="display:none;">
@@ -2856,9 +2899,12 @@ const SPEED_BONUSES = [150, 100, 60, 30, 10];
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
+const APP_VERSION = "v2.5";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
+let roundHintIndices = [];
+let roundHintRevealedCount = 0;
 let isRoundPaused = false;
 let soloWrongSongs = new Set();
 let soloWrongAlbums = new Set();
@@ -2929,6 +2975,13 @@ const startOfSongCb = document.getElementById("start-of-song-cb");
 const streakSpeedCb = document.getElementById("streak-speed-cb");
 const albumYearBonusCb = document.getElementById("album-year-bonus-cb");
 const roundTimerSelect = document.getElementById("round-timer-select");
+const timedHintsCb = document.getElementById("timed-hints-cb");
+const timedHintsLabel = document.getElementById("timed-hints-label");
+const timedHintBox = document.getElementById("timed-hint-box");
+const timedHintLabel = document.getElementById("timed-hint-label");
+const timedHintText = document.getElementById("timed-hint-text");
+const appVersionBadge = document.getElementById("app-version-badge");
+if (appVersionBadge) appVersionBadge.innerText = APP_VERSION;
 const streakBadge = document.getElementById("streak-badge");
 const vinylTimerWidget = document.getElementById("vinyl-timer-widget");
 const vinylDiscBtn = document.getElementById("vinyl-disc-btn");
@@ -3295,24 +3348,39 @@ function loadSettings() {
       if (typeof parsed.streakSpeed === "boolean") streakSpeedCb.checked = parsed.streakSpeed;
       if (typeof parsed.albumYearBonus === "boolean") albumYearBonusCb.checked = parsed.albumYearBonus;
       if (typeof parsed.roundTimerSec === "number") roundTimerSelect.value = String(parsed.roundTimerSec);
+      if (typeof parsed.timedHints === "boolean") timedHintsCb.checked = parsed.timedHints;
     }
   } catch (e) {}
   wrongPenaltySelect.disabled = !penalizeWrongCb.checked;
+  syncTimedHintsToggleAvailability();
+}
+
+function syncTimedHintsToggleAvailability() {
+  const hasTimer = (parseInt(roundTimerSelect.value, 10) || 0) > 0;
+  timedHintsCb.disabled = !hasTimer;
+  if (!hasTimer) {
+    timedHintsLabel.style.opacity = "0.5";
+  } else {
+    timedHintsLabel.style.opacity = "1";
+  }
 }
 
 function getActiveSettings() {
   if (mpRole === "guest") return mpSyncedSettings;
+  const timerSec = parseInt(roundTimerSelect.value, 10) || 0;
   return {
     penalizeWrong: penalizeWrongCb.checked,
     wrongPenalty: parseInt(wrongPenaltySelect.value, 10) || 50,
     startOfSong: startOfSongCb.checked,
     streakSpeed: streakSpeedCb.checked,
     albumYearBonus: albumYearBonusCb.checked,
-    roundTimerSec: parseInt(roundTimerSelect.value, 10) || 0
+    roundTimerSec: timerSec,
+    timedHints: timerSec > 0 && timedHintsCb.checked
   };
 }
 
 function saveSettings() {
+  syncTimedHintsToggleAvailability();
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
       penalizeWrong: penalizeWrongCb.checked,
@@ -3320,7 +3388,8 @@ function saveSettings() {
       startOfSong: startOfSongCb.checked,
       streakSpeed: streakSpeedCb.checked,
       albumYearBonus: albumYearBonusCb.checked,
-      roundTimerSec: parseInt(roundTimerSelect.value, 10) || 0
+      roundTimerSec: parseInt(roundTimerSelect.value, 10) || 0,
+      timedHints: timedHintsCb.checked
     }));
   } catch (e) {}
   if (mpRole === "host") broadcastHostLobbyState();
@@ -3335,6 +3404,7 @@ startOfSongCb.addEventListener("change", saveSettings);
 streakSpeedCb.addEventListener("change", saveSettings);
 albumYearBonusCb.addEventListener("change", saveSettings);
 roundTimerSelect.addEventListener("change", saveSettings);
+timedHintsCb.addEventListener("change", saveSettings);
 
 function renderGuessedSongsPanel() {
   guessedCountBadge.innerText = sessionGuessedSongs.length;
@@ -5520,6 +5590,11 @@ function handleGuestIncomingMessage(msg) {
     return;
   }
 
+  if (msg.type === "hint_update") {
+    renderTimedHintDisplay(msg.hintText || "", msg.revealedCount || 0, msg.maxLetters || 4);
+    return;
+  }
+
   if (msg.type === "players_update") {
     mpPlayers = msg.players || [];
     const me = mpPlayers.find(p => p.id === mpSelfId);
@@ -5638,6 +5713,7 @@ function handleGuestIncomingMessage(msg) {
       mpTierVotes = msg.tierVotes;
       renderTierButtons();
     }
+    timedHintBox.style.display = "none";
     if (mpSyncedSettings.roundTimerSec > 0) {
       startRoundTimer(mpSyncedSettings.roundTimerSec);
       if (typeof msg.remainingTimerSec === "number" && msg.remainingTimerSec > 0) {
@@ -5671,7 +5747,8 @@ function handleGuestIncomingMessage(msg) {
 
     const breakdownHtml = buildPointsBreakdownHtml(msg.basePts, msg.speedBonus, msg.speedRank, msg.streakBonus, msg.streak, msg.penaltyDeducted, msg.doubled);
     feedback.className = "message correct";
-    feedback.innerHTML = `<div>🎉 Correct! (+${msg.points} pts) — Waiting for other players...</div>${breakdownHtml}`;
+    feedback.innerHTML = `<div>🎉 Correct! (+${msg.points} pts) — Waiting for other players...</div>${breakdownHtml}${buildReactionBarHtml()}`;
+    bindReactionBarButtons(feedback);
     renderTierButtons();
     return;
   }
@@ -6201,8 +6278,74 @@ function startRoundTimer(totalSeconds) {
       onRoundTimerExpired();
     } else {
       updateVinylTimerVisuals();
+      checkTimedHintProgress();
     }
   }, 250);
+}
+
+function initTimedHintForRound(trackName) {
+  roundHintIndices = [];
+  roundHintRevealedCount = 0;
+  const settings = getActiveSettings();
+  if (!settings.timedHints || !settings.roundTimerSec || !trackName) {
+    timedHintBox.style.display = "none";
+    return;
+  }
+  // Collect revealable letter indices (ignore spaces & punctuation), cap at max 4 letters
+  const letterIndices = [];
+  for (let i = 0; i < trackName.length; i++) {
+    if (/[a-zA-Z0-9]/.test(trackName[i])) letterIndices.push(i);
+  }
+  const maxReveal = Math.min(4, letterIndices.length);
+  roundHintIndices = shuffle(letterIndices).slice(0, maxReveal);
+  const initialMasked = buildMaskedHintString(trackName, 0);
+  renderTimedHintDisplay(initialMasked, 0, maxReveal);
+  if (mpRole === "host") {
+    mpBroadcast({ type: "hint_update", hintText: initialMasked, revealedCount: 0, maxLetters: maxReveal });
+  }
+}
+
+function buildMaskedHintString(trackName, revealCount) {
+  const revealedSet = new Set(roundHintIndices.slice(0, revealCount));
+  let out = "";
+  for (let i = 0; i < trackName.length; i++) {
+    const ch = trackName[i];
+    if (ch === " ") out += "  ";
+    else if (!/[a-zA-Z0-9]/.test(ch)) out += ch;
+    else out += revealedSet.has(i) ? ch : "_";
+  }
+  return out;
+}
+
+function renderTimedHintDisplay(hintText, revealedCount, maxLetters) {
+  if (!hintText) {
+    timedHintBox.style.display = "none";
+    return;
+  }
+  timedHintBox.style.display = "block";
+  timedHintLabel.innerText = `💡 Letter Hint (${revealedCount}/${maxLetters} letters revealed)`;
+  timedHintText.innerText = hintText;
+}
+
+function checkTimedHintProgress() {
+  if (mpRole === "guest" || mpRoundRevealed || roundTimerTotal <= 0) return;
+  const settings = getActiveSettings();
+  if (!settings.timedHints || roundHintIndices.length === 0) return;
+  const currentTrack = gamePlaylist[currentRoundIndex];
+  if (!currentTrack) return;
+
+  const elapsedPct = (roundTimerTotal - roundTimerRemaining) / roundTimerTotal;
+  const maxLetters = roundHintIndices.length; // capped at 4
+  // Reveal 1 letter at 20%, 40%, 60%, 80% elapsed
+  const targetCount = Math.min(maxLetters, Math.floor(elapsedPct / 0.2));
+  if (targetCount > roundHintRevealedCount) {
+    roundHintRevealedCount = targetCount;
+    const masked = buildMaskedHintString(currentTrack.trackName, roundHintRevealedCount);
+    renderTimedHintDisplay(masked, roundHintRevealedCount, maxLetters);
+    if (mpRole === "host") {
+      mpBroadcast({ type: "hint_update", hintText: masked, revealedCount: roundHintRevealedCount, maxLetters });
+    }
+  }
 }
 
 function onRoundTimerExpired() {
@@ -6564,8 +6707,10 @@ function loadRound() {
   const settings = getActiveSettings();
   if (settings.roundTimerSec > 0) {
     startRoundTimer(settings.roundTimerSec);
+    initTimedHintForRound(currentTrack.trackName);
   } else {
     vinylTimerWidget.style.display = "none";
+    timedHintBox.style.display = "none";
   }
 
   if (mpRole === "host") {
@@ -6909,9 +7054,11 @@ function handleGuess() {
             <h3>🎉 You got it! (+${totalAwarded} pts)</h3>
             ${breakdownHtml}
             <p>Waiting for other players to finish...</p>
-            <button id="mp-reveal-now-btn" class="next-round-btn">Reveal Round Now</button>
+            ${buildReactionBarHtml()}
+            <button id="mp-reveal-now-btn" class="next-round-btn" style="margin-top:0.55rem;">Reveal Round Now</button>
           </div>
         `;
+        bindReactionBarButtons(correctPanelContainer);
         document.getElementById("mp-reveal-now-btn").addEventListener("click", () => {
           mpHostRevealRound(null);
         });
@@ -7710,16 +7857,24 @@ async function initHigherLowerGame() {
   hlStatus.innerText = "Loading songs for Higher or Lower...";
 
   const snap = getHostActivePoolSnapshot();
-  const artistsToUse = snap.checkedArtists.length > 0 ? snap.checkedArtists.slice(0, 6) : presetArtists.slice(0, 4);
+  const artistsToUse = mpRole === "guest" ? mpSyncedArtists : snap.checkedArtists;
+  const checkedCustom = customSongsList.filter(s => selectedCustomSongsState.has(s.trackKey));
+
+  if (artistsToUse.length === 0 && checkedCustom.length === 0) {
+    hlStatus.className = "message wrong";
+    hlStatus.innerText = "Please select at least one artist or custom song on the Home screen first.";
+    return;
+  }
+
   const fetched = await Promise.all(artistsToUse.map(a => fetchArtistTracks(a)));
-  const combined = fetched.flat().concat(customSongsList).filter(s => s.releaseYear && /^\d{4}$/.test(s.releaseYear));
+  const combined = fetched.flat().concat(checkedCustom).filter(s => s.releaseYear && /^\d{4}$/.test(s.releaseYear));
   const map = new Map();
   combined.forEach(s => { if (!map.has(s.trackKey)) map.set(s.trackKey, s); });
   hlPool = shuffle(Array.from(map.values()));
 
   if (hlPool.length < 2) {
     hlStatus.className = "message wrong";
-    hlStatus.innerText = "Not enough songs with release years found. Select more artists on Home.";
+    hlStatus.innerText = "Not enough songs with release years found for your selected artists. Select more artists on Home.";
     return;
   }
   hlLeftSong = hlPool.pop();
@@ -7818,18 +7973,67 @@ modeHlBtn.addEventListener("click", openHigherLowerMode);
 
 /* ========== LYRIC FINISH / FILL-IN-THE-BLANK MODE ========== */
 const LYRIC_BANK = [
+  // Taylor Swift
   { song: "Cruel Summer", artist: "Taylor Swift", before: "I'm drunk in the back of the car, and I cried like a baby coming home from the", blank: "bar", options: ["bar", "party", "show", "dark"] },
+  { song: "Blank Space", artist: "Taylor Swift", before: "Got a long list of ex-lovers, they'll tell you I'm", blank: "insane", options: ["insane", "to blame", "untamed", "in flames"] },
+  { song: "Anti-Hero", artist: "Taylor Swift", before: "It's me, hi, I'm the problem, it's", blank: "me", options: ["me", "mine", "real", "true"] },
+  { song: "Love Story", artist: "Taylor Swift", before: "Romeo, take me somewhere we can be", blank: "alone", options: ["alone", "at home", "unknown", "our own"] },
+  { song: "Shake It Off", artist: "Taylor Swift", before: "Cause the players gonna play, play, play, play, play, and the haters gonna", blank: "hate", options: ["hate", "wait", "fake", "break"] },
+  // Sabrina Carpenter
   { song: "Espresso", artist: "Sabrina Carpenter", before: "Now he's thinkin' 'bout me every night, oh — is it that sweet? I guess", blank: "so", options: ["so", "no", "though", "slow"] },
-  { song: "drivers license", artist: "Olivia Rodrigo", before: "I got my driver's license last week, just like we always talked", blank: "about", options: ["about", "around", "out loud", "at night"] },
-  { song: "As It Was", artist: "Harry Styles", before: "In this world, it's just us — you know it's not the same as it", blank: "was", options: ["was", "feels", "used to be", "seems"] },
-  { song: "Stick Season", artist: "Noah Kahan", before: "And I love Vermont, but it's the season of the", blank: "sticks", options: ["sticks", "snow", "cold", "wind"] },
+  { song: "Please Please Please", artist: "Sabrina Carpenter", before: "Heartbreak is one thing, my ego's another, I beg you don't embarrass me", blank: "motherfucker", options: ["motherfucker", "my lover", "any longer", "under cover"] },
+  { song: "Feather", artist: "Sabrina Carpenter", before: "I feel so much lighter like a feather with you off my", blank: "mind", options: ["mind", "back", "chest", "line"] },
+  { song: "Nonsense", artist: "Sabrina Carpenter", before: "I don't even know how to talk right now, it's all", blank: "nonsense", options: ["nonsense", "hopeless", "endless", "reckless"] },
+  // Ariana Grande
   { song: "thank u, next", artist: "Ariana Grande", before: "One taught me love, one taught me patience, and one taught me", blank: "pain", options: ["pain", "grace", "strength", "faith"] },
-  { song: "Uptown Funk", artist: "Bruno Mars", before: "Don't believe me, just", blank: "watch", options: ["watch", "dance", "wait", "listen"] },
-  { song: "Shape of You", artist: "Ed Sheeran", before: "The club isn't the best place to find a lover, so the bar is where I", blank: "go", options: ["go", "stay", "wait", "hide"] },
+  { song: "7 rings", artist: "Ariana Grande", before: "I see it, I like it, I want it, I", blank: "got it", options: ["got it", "bought it", "own it", "flaunt it"] },
+  { song: "no tears left to cry", artist: "Ariana Grande", before: "Right now I'm in a state of mind, I wanna be in like all the", blank: "time", options: ["time", "night", "while", "day"] },
+  { song: "Into You", artist: "Ariana Grande", before: "A little less conversation and a little more touch my", blank: "body", options: ["body", "hand", "soul", "shoulder"] },
+  // Noah Kahan
+  { song: "Stick Season", artist: "Noah Kahan", before: "And I love Vermont, but it's the season of the", blank: "sticks", options: ["sticks", "snow", "cold", "wind"] },
+  { song: "Dial Drunk", artist: "Noah Kahan", before: "I'd dial drunk, I'll die a drunk, I'd die for", blank: "you", options: ["you", "us", "love", "truth"] },
+  { song: "Northern Attitude", artist: "Noah Kahan", before: "Forgive my northern attitude, oh, I was raised out in the", blank: "cold", options: ["cold", "snow", "woods", "north"] },
+  { song: "Homesick", artist: "Noah Kahan", before: "I'm mean because I grew up in New", blank: "England", options: ["England", "Hampshire", "Jersey", "York"] },
+  // Gracie Abrams
+  { song: "I Love You, I'm Sorry", artist: "Gracie Abrams", before: "Two Augusts ago, I told the truth, oh, but you didn't like", blank: "it", options: ["it", "me", "that", "us"] },
+  { song: "That's So True", artist: "Gracie Abrams", before: "Ooh, bet you're thinking she's so cool, kicking back on your", blank: "couch", options: ["couch", "porch", "bed", "floor"] },
+  { song: "Close To You", artist: "Gracie Abrams", before: "I burn for you, and you don't even know my", blank: "name", options: ["name", "face", "heart", "way"] },
+  { song: "Risk", artist: "Gracie Abrams", before: "Heard the risk is drownin', but I'm gonna take", blank: "it", options: ["it", "off", "aim", "all"] },
+  // Olivia Rodrigo
+  { song: "drivers license", artist: "Olivia Rodrigo", before: "I got my driver's license last week, just like we always talked", blank: "about", options: ["about", "around", "out loud", "at night"] },
+  { song: "good 4 u", artist: "Olivia Rodrigo", before: "Well, good for you, you look happy and healthy, not", blank: "me", options: ["me", "here", "now", "free"] },
+  { song: "vampire", artist: "Olivia Rodrigo", before: "Bloodsucker, famefucker, bleedin' me dry like a goddamn", blank: "vampire", options: ["vampire", "wildfire", "liar", "wire"] },
+  { song: "deja vu", artist: "Olivia Rodrigo", before: "So when you gonna tell her that we did that", blank: "too", options: ["too", "first", "before", "already"] },
+  // Harry Styles
+  { song: "As It Was", artist: "Harry Styles", before: "In this world, it's just us — you know it's not the same as it", blank: "was", options: ["was", "feels", "used to be", "seems"] },
+  { song: "Watermelon Sugar", artist: "Harry Styles", before: "Tastes like strawberries on a summer", blank: "evenin'", options: ["evenin'", "morning", "weekend", "holiday"] },
+  { song: "Sign of the Times", artist: "Harry Styles", before: "Just stop your crying, it's a sign of the", blank: "times", options: ["times", "night", "light", "end"] },
+  { song: "Adore You", artist: "Harry Styles", before: "Walk in your rainbow paradise, strawberry lipstick state of", blank: "mind", options: ["mind", "grace", "bliss", "heart"] },
+  // twenty one pilots
   { song: "Stressed Out", artist: "twenty one pilots", before: "Wish we could turn back time, to the good old", blank: "days", options: ["days", "nights", "ways", "times"] },
+  { song: "Ride", artist: "twenty one pilots", before: "Oh, woah, I'm falling so I'm taking my time on my", blank: "ride", options: ["ride", "side", "mind", "line"] },
+  { song: "Heathens", artist: "twenty one pilots", before: "All my friends are heathens, take it", blank: "slow", options: ["slow", "low", "home", "in"] },
+  { song: "Chlorine", artist: "twenty one pilots", before: "Sippin' on straight chlorine, let the vibe slide over", blank: "me", options: ["me", "here", "us", "free"] },
+  // Bruno Mars
+  { song: "Uptown Funk", artist: "Bruno Mars", before: "Don't believe me, just", blank: "watch", options: ["watch", "dance", "wait", "listen"] },
+  { song: "Just the Way You Are", artist: "Bruno Mars", before: "When I see your face, there's not a thing that I would", blank: "change", options: ["change", "say", "trade", "hide"] },
+  { song: "Locked Out of Heaven", artist: "Bruno Mars", before: "Cause your sex takes me to paradise, yeah, your sex takes me to", blank: "paradise", options: ["paradise", "the sky", "the light", "another life"] },
+  { song: "Grenade", artist: "Bruno Mars", before: "I'd catch a grenade for ya, throw my hand on a blade for", blank: "ya", options: ["ya", "love", "us", "her"] },
+  // Dolly Parton
   { song: "Jolene", artist: "Dolly Parton", before: "I'm begging of you please don't take my", blank: "man", options: ["man", "heart", "love", "hand"] },
+  { song: "9 to 5", artist: "Dolly Parton", before: "Workin' 9 to 5, what a way to make a", blank: "livin'", options: ["livin'", "dollar", "fortune", "feelin'"] },
+  { song: "I Will Always Love You", artist: "Dolly Parton", before: "And I will always love", blank: "you", options: ["you", "him", "us", "home"] },
+  { song: "Islands in the Stream", artist: "Dolly Parton", before: "Islands in the stream, that is what we", blank: "are", options: ["are", "see", "find", "chase"] },
+  // Ed Sheeran
+  { song: "Shape of You", artist: "Ed Sheeran", before: "The club isn't the best place to find a lover, so the bar is where I", blank: "go", options: ["go", "stay", "wait", "hide"] },
+  { song: "Perfect", artist: "Ed Sheeran", before: "Baby, I'm dancing in the dark with you between my", blank: "arms", options: ["arms", "hands", "heart", "eyes"] },
+  { song: "Thinking Out Loud", artist: "Ed Sheeran", before: "When your legs don't work like they used to", blank: "before", options: ["before", "anymore", "at all", "tonight"] },
+  { song: "Bad Habits", artist: "Ed Sheeran", before: "My bad habits lead to late nights endin'", blank: "alone", options: ["alone", "at home", "unknown", "too soon"] },
+  // The Chainsmokers
   { song: "Closer", artist: "The Chainsmokers", before: "So baby pull me closer in the backseat of your", blank: "Rover", options: ["Rover", "car", "truck", "Honda"] },
-  { song: "I Love You, I'm Sorry", artist: "Gracie Abrams", before: "Two Augusts ago, I told the truth, oh, but you didn't like", blank: "it", options: ["it", "me", "that", "us"] }
+  { song: "Don't Let Me Down", artist: "The Chainsmokers", before: "I need you, I need you, I need you right now — yeah, I need you right", blank: "now", options: ["now", "here", "close", "back"] },
+  { song: "Something Just Like This", artist: "The Chainsmokers", before: "I want something just like", blank: "this", options: ["this", "that", "you", "love"] },
+  { song: "Paris", artist: "The Chainsmokers", before: "We were staying in Paris to get away from your", blank: "parents", options: ["parents", "problems", "friends", "hometown"] }
 ];
 
 const lyricScoreVal = document.getElementById("lyric-score-val");
@@ -7865,12 +8069,35 @@ function openLyricFinishMode() {
   lyricStreak = 0;
   lyricScoreVal.innerText = "0";
   lyricStreakVal.innerText = "0";
-  lyricDeck = shuffle(LYRIC_BANK);
+
+  const snap = getHostActivePoolSnapshot();
+  const activeArtistsLower = new Set(
+    (mpRole === "guest" ? mpSyncedArtists : snap.checkedArtists).map(a => a.toLowerCase())
+  );
+  const filteredBank = LYRIC_BANK.filter(item => activeArtistsLower.has(item.artist.toLowerCase()));
+  if (filteredBank.length === 0) {
+    lyricSongHeader.innerText = "No matching lyric challenges for your selected artists";
+    lyricPromptText.innerText = "Select one or more preset artists on the Home screen to play Lyric Finish!";
+    lyricOptionsGrid.innerHTML = "";
+    lyricNextBtn.style.display = "none";
+    lyricFeedback.className = "message wrong";
+    lyricFeedback.innerText = "No lyrics found for current artist selection.";
+    return;
+  }
+  lyricDeck = shuffle(filteredBank);
   loadNextLyricRound();
 }
 
 async function loadNextLyricRound() {
-  if (lyricDeck.length === 0) lyricDeck = shuffle(LYRIC_BANK);
+  const snap = getHostActivePoolSnapshot();
+  const activeArtistsLower = new Set(
+    (mpRole === "guest" ? mpSyncedArtists : snap.checkedArtists).map(a => a.toLowerCase())
+  );
+  const filteredBank = LYRIC_BANK.filter(item => activeArtistsLower.has(item.artist.toLowerCase()));
+  if (lyricDeck.length === 0) {
+    if (filteredBank.length === 0) return;
+    lyricDeck = shuffle(filteredBank);
+  }
   currentLyricItem = lyricDeck.pop();
   currentLyricPreviewUrl = "";
   lyricAnswered = false;
