@@ -1309,32 +1309,50 @@
     .game-container { width: 100%; max-width: 760px; }
   }
 
-  /* QR Code & Invite Link */
-  .mp-qr-wrap {
+  /* QR Code & Invite Link (2-column: options left, larger QR right) */
+  .mp-host-split {
     display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    background: #141122;
-    border: 1px solid #372f54;
-    border-radius: 10px;
-    padding: 0.7rem 0.85rem;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 1rem;
     margin: 0.65rem 0;
     flex-wrap: wrap;
   }
+  .mp-host-left {
+    flex: 1 1 250px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .mp-qr-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background: #141122;
+    border: 1px solid #372f54;
+    border-radius: 12px;
+    padding: 0.75rem;
+    flex-shrink: 0;
+    text-align: center;
+  }
   .mp-qr-box {
     background: #ffffff;
-    padding: 6px;
-    border-radius: 8px;
+    padding: 8px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 112px;
-    height: 112px;
+    width: 176px;
+    height: 176px;
     flex-shrink: 0;
   }
   .mp-qr-box img, .mp-qr-box svg {
-    width: 100px !important;
-    height: 100px !important;
+    width: 160px !important;
+    height: 160px !important;
     display: block;
   }
   .mp-qr-info {
@@ -2265,7 +2283,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
-    <span id="app-version-badge" class="version-badge">v2.9</span>
+    <span id="app-version-badge" class="version-badge">v2.10</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2321,41 +2339,40 @@
               <button id="mp-leave-btn" class="clear-history-btn">Leave Room</button>
             </div>
 
-            <div id="mp-qr-wrap" class="mp-qr-wrap" style="display:none;">
-              <div id="mp-qr-box" class="mp-qr-box"></div>
-              <div class="mp-qr-info">
-                <strong style="color:#f472b6;">📱 Scan to Join on Phone</strong>
-                <span>Point a phone camera at this QR code or share the invite link to jump straight into this room.</span>
+            <div class="mp-host-split">
+              <div id="mp-host-options" class="mp-host-left" style="display:flex;">
+                <div id="mp-host-mode-row" class="settings-row" style="font-size:0.84rem; flex-wrap:wrap; gap:0.35rem;">
+                  <span style="color:#cbd5e1;">Multiplayer Rule:</span>
+                  <select id="mp-game-mode-select" class="penalty-select">
+                    <option value="simultaneous" selected>Simultaneous (Everyone Guesses)</option>
+                    <option value="race">First to Guess Wins Round</option>
+                    <option value="buzzer">🚨 Buzzer Lockout (5s to Answer)</option>
+                  </select>
+                </div>
+                <div class="settings-row" style="font-size:0.84rem;">
+                  <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+                    <input type="checkbox" id="mp-party-speaker-cb" />
+                    <span>🔊 Party Speaker Mode (Host-only audio)</span>
+                  </label>
+                </div>
+                <div class="settings-row" style="font-size:0.84rem;">
+                  <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+                    <input type="checkbox" id="mp-team-mode-cb" />
+                    <span>👥 Team Mode (Shared team scores)</span>
+                  </label>
+                </div>
+                <div class="settings-row" style="font-size:0.84rem;">
+                  <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
+                    <input type="checkbox" id="mp-sabotage-cb" />
+                    <span>💣 Sabotage Power-Ups (Mute, Scramble, Double Down)</span>
+                  </label>
+                </div>
                 <div id="mp-invite-url-preview" class="mp-invite-url-preview"></div>
               </div>
-            </div>
 
-            <div id="mp-host-options" style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.65rem;">
-              <div id="mp-host-mode-row" class="settings-row" style="font-size:0.84rem;">
-                <span style="color:#cbd5e1;">Multiplayer Rule:</span>
-                <select id="mp-game-mode-select" class="penalty-select">
-                  <option value="simultaneous" selected>Simultaneous (Everyone Guesses)</option>
-                  <option value="race">First to Guess Wins Round</option>
-                  <option value="buzzer">🚨 Buzzer Lockout (5s to Answer)</option>
-                </select>
-              </div>
-              <div class="settings-row" style="font-size:0.84rem;">
-                <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
-                  <input type="checkbox" id="mp-party-speaker-cb" />
-                  <span>🔊 Party Speaker Mode (Host-only audio)</span>
-                </label>
-              </div>
-              <div class="settings-row" style="font-size:0.84rem;">
-                <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
-                  <input type="checkbox" id="mp-team-mode-cb" />
-                  <span>👥 Team Mode (Shared team scores)</span>
-                </label>
-              </div>
-              <div class="settings-row" style="font-size:0.84rem;">
-                <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem;">
-                  <input type="checkbox" id="mp-sabotage-cb" />
-                  <span>💣 Sabotage Power-Ups (Mute, Scramble, Double Down)</span>
-                </label>
+              <div id="mp-qr-wrap" class="mp-qr-wrap" style="display:none;">
+                <div id="mp-qr-box" class="mp-qr-box"></div>
+                <strong style="color:#f472b6; font-size:0.8rem;">📱 Scan to Join</strong>
               </div>
             </div>
 
@@ -3004,7 +3021,7 @@ let mpPauseVotes = new Set();
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
-const APP_VERSION = "v2.9";
+const APP_VERSION = "v2.10";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
