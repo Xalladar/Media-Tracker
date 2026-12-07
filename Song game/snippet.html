@@ -2265,7 +2265,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
-    <span id="app-version-badge" class="version-badge">v2.8</span>
+    <span id="app-version-badge" class="version-badge">v2.9</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2912,6 +2912,49 @@ function getNextWrongPenalty(wrongCountSoFar, settings, isDoubled = false) {
 let mpSelfAvatar = "🎧";
 let roundStartedAtMs = 0;
 
+function createEmptyPlayerStats() {
+  return {
+    totalGuessTimeMs: 0,
+    correctCount: 0,
+    totalWrong: 0,
+    zeroWrongRounds: 0,
+    final3Pts: 0,
+    first2Pts: 0,
+    ultraShortCorrect: 0,
+    longListenCorrect: 0,
+    maxStreak: 0,
+    skips: 0,
+    firstToGuessCount: 0,
+    bonusHits: 0,
+    artistHits: {},
+    powerUpsUsed: 0,
+    highestSingleRound: 0,
+    comebackRounds: 0
+  };
+}
+
+function recordPlayerCorrectStats(player, track, effectiveTierIdx, totalPts, speedRank) {
+  if (!player) return;
+  if (!player.stats) player.stats = createEmptyPlayerStats();
+  const s = player.stats;
+  s.correctCount += 1;
+  s.totalGuessTimeMs += Math.max(100, Date.now() - roundStartedAtMs);
+  if (effectiveTierIdx <= 1) s.ultraShortCorrect += 1;
+  if (effectiveTierIdx >= 9) s.longListenCorrect += 1;
+  if (currentRoundIndex >= Math.max(0, gamePlaylist.length - 3)) s.final3Pts += totalPts;
+  if (currentRoundIndex < 2) s.first2Pts += totalPts;
+  if ((player.streak || 0) > (s.maxStreak || 0)) s.maxStreak = player.streak || 0;
+  if (speedRank === 1) s.firstToGuessCount += 1;
+  if (totalPts > (s.highestSingleRound || 0)) s.highestSingleRound = totalPts;
+  const roundWrongs = player.roundWrongPenaltyCount || 0;
+  if (roundWrongs === 0) s.zeroWrongRounds += 1;
+  if (roundWrongs >= 2) s.comebackRounds += 1;
+  if (track && track.artistName) {
+    if (!s.artistHits) s.artistHits = {};
+    s.artistHits[track.artistName] = (s.artistHits[track.artistName] || 0) + 1;
+  }
+}
+
 // Round-based penalty tracking (max 5 penalties per round)
 let soloRoundWrongPenaltyCount = 0;
 let soloRoundAccumulatedPenalty = 0;
@@ -2961,7 +3004,7 @@ let mpPauseVotes = new Set();
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
-const APP_VERSION = "v2.8";
+const APP_VERSION = "v2.9";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
@@ -5109,7 +5152,7 @@ function startHostRoom() {
       doubleDownActive: false,
       albumWon: false,
       yearWon: false,
-      stats: { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 }
+      stats: createEmptyPlayerStats()
     }];
 
     mpHostBtn.disabled = false;
@@ -5324,7 +5367,7 @@ function handleHostIncomingMessage(conn, msg) {
         doubleDownActive: false,
         albumWon: false,
         yearWon: false,
-        stats: { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 }
+        stats: createEmptyPlayerStats()
       };
       mpPlayers.push(player);
     }
@@ -5386,6 +5429,15 @@ function handleHostIncomingMessage(conn, msg) {
   if (msg.type === "request_next_round") {
     if (mpRoundRevealed) {
       advanceRound();
+    }
+    return;
+  }
+
+  if (msg.type === "request_continue_match") {
+    if (gameOverView.style.display === "block") {
+      gameOverView.style.display = "none";
+      homeView.style.display = "block";
+      prepareMatchStart();
     }
     return;
   }
@@ -5512,11 +5564,7 @@ function handleHostIncomingMessage(conn, msg) {
       player.roundPoints = totalPts;
       player.lastBreakdown = { basePts, speedBonus, speedRank, streakBonus, streak: player.streak, penaltyDeducted, doubled: Boolean(player.doubleDownActive) };
 
-      if (!player.stats) player.stats = { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 };
-      player.stats.correctCount += 1;
-      player.stats.totalGuessTimeMs += Math.max(100, Date.now() - roundStartedAtMs);
-      if (effectiveTierIdx <= 1) player.stats.ultraShortCorrect += 1;
-      if (currentRoundIndex >= Math.max(0, gamePlaylist.length - 3)) player.stats.final3Pts += totalPts;
+      recordPlayerCorrectStats(player, currentTrack, effectiveTierIdx, totalPts, speedRank);
 
       delete mpTierVotes[conn.peer];
 
@@ -5546,7 +5594,7 @@ function handleHostIncomingMessage(conn, msg) {
         checkHostAllPlayersFinished();
       }
     } else {
-      if (!player.stats) player.stats = { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 };
+      if (!player.stats) player.stats = createEmptyPlayerStats();
       player.stats.totalWrong += 1;
 
       const wrongSets = getPlayerWrongSets(conn.peer);
@@ -5601,6 +5649,10 @@ function handleHostIncomingMessage(conn, msg) {
       wrongSets
     );
     player.score = Math.max(0, player.score + res.delta);
+    if (res.delta > 0) {
+      if (!player.stats) player.stats = createEmptyPlayerStats();
+      player.stats.bonusHits += Math.max(1, Math.round(res.delta / 150));
+    }
     conn.send({
       type: "bonus_result",
       message: res.message,
@@ -5620,6 +5672,8 @@ function handleHostIncomingMessage(conn, msg) {
     player.roundStatus = "skipped";
     player.roundPoints = 0;
     player.streak = 0;
+    if (!player.stats) player.stats = createEmptyPlayerStats();
+    player.stats.skips += 1;
     delete mpTierVotes[conn.peer];
     mpBroadcast({ type: "players_update", players: mpPlayers });
     mpBroadcast({ type: "tier_votes_update", tierVotes: mpTierVotes });
@@ -6652,53 +6706,256 @@ function mpHostRevealRound(raceWinnerName) {
 }
 
 function computeMpSuperlatives() {
-  const awards = [];
+  const candidates = [];
   const competing = getCompetingPlayers();
-  const withFastest = competing
+  if (competing.length === 0) return [];
+
+  const totalRounds = gamePlaylist.length || 0;
+  const distinctArtistsInMatch = new Set(gamePlaylist.map(s => (s.artistName || "").toLowerCase()).filter(Boolean));
+  const labelOf = (p) => `${getPlayerIcon(p)} ${p.name}`;
+
+  // 1. Fastest Fingers
+  const withAvgTime = competing
     .filter(p => p.stats && p.stats.correctCount > 0)
     .map(p => ({ p, avgSec: (p.stats.totalGuessTimeMs / p.stats.correctCount) / 1000 }))
     .sort((a, b) => a.avgSec - b.avgSec);
-  if (withFastest.length > 0) {
-    awards.push({
+  if (withAvgTime.length > 0) {
+    candidates.push({
       title: "⚡ Fastest Fingers",
-      winner: `${getPlayerIcon(withFastest[0].p)} ${withFastest[0].p.name}`,
-      stat: `${withFastest[0].avgSec.toFixed(1)}s avg guess`
+      winner: labelOf(withAvgTime[0].p),
+      stat: `${withAvgTime[0].avgSec.toFixed(1)}s avg guess`
     });
   }
 
+  // 2. Better Late Than Never (slowest avg guess, only if 2+ players scored)
+  if (withAvgTime.length >= 2) {
+    const slowest = withAvgTime[withAvgTime.length - 1];
+    if (slowest.p.id !== withAvgTime[0].p.id) {
+      candidates.push({
+        title: "🐢 Better Late Than Never",
+        winner: labelOf(slowest.p),
+        stat: `${slowest.avgSec.toFixed(1)}s avg guess`
+      });
+    }
+  }
+
+  // 3. Trigger Happy (most wrong guesses, >= 2)
   const withWrong = competing
-    .filter(p => p.stats && p.stats.totalWrong > 0)
+    .filter(p => p.stats && p.stats.totalWrong >= 2)
     .sort((a, b) => b.stats.totalWrong - a.stats.totalWrong);
   if (withWrong.length > 0) {
-    awards.push({
+    candidates.push({
       title: "🎯 Trigger Happy",
-      winner: `${getPlayerIcon(withWrong[0])} ${withWrong[0].name}`,
+      winner: labelOf(withWrong[0]),
       stat: `${withWrong[0].stats.totalWrong} wrong guesses`
     });
   }
 
-  const withClutch = competing
-    .filter(p => p.stats && p.stats.final3Pts > 0)
-    .sort((a, b) => b.stats.final3Pts - a.stats.final3Pts);
-  if (withClutch.length > 0) {
-    awards.push({
-      title: "🧊 Clutch Player",
-      winner: `${getPlayerIcon(withClutch[0])} ${withClutch[0].name}`,
-      stat: `${withClutch[0].stats.final3Pts} pts in final 3`
-    });
+  // 4. Clutch Player (most points in final 3 rounds, only if match >= 3 rounds)
+  if (totalRounds >= 3) {
+    const withClutch = competing
+      .filter(p => p.stats && p.stats.final3Pts > 0)
+      .sort((a, b) => b.stats.final3Pts - a.stats.final3Pts);
+    if (withClutch.length > 0) {
+      candidates.push({
+        title: "🧊 Clutch Player",
+        winner: labelOf(withClutch[0]),
+        stat: `${withClutch[0].stats.final3Pts} pts in final 3`
+      });
+    }
   }
 
+  // 5. Fast Starter (most points in first 2 rounds, only if match >= 3 rounds)
+  if (totalRounds >= 3) {
+    const withStart = competing
+      .filter(p => p.stats && p.stats.first2Pts > 0)
+      .sort((a, b) => b.stats.first2Pts - a.stats.first2Pts);
+    if (withStart.length > 0) {
+      candidates.push({
+        title: "🌅 Fast Starter",
+        winner: labelOf(withStart[0]),
+        stat: `${withStart[0].stats.first2Pts} pts in first 2 rounds`
+      });
+    }
+  }
+
+  // 6. 0.1s Demon (ultra-short snippet wins)
   const withShort = competing
     .filter(p => p.stats && p.stats.ultraShortCorrect > 0)
     .sort((a, b) => b.stats.ultraShortCorrect - a.stats.ultraShortCorrect);
   if (withShort.length > 0) {
-    awards.push({
+    candidates.push({
       title: "👂 0.1s Demon",
-      winner: `${getPlayerIcon(withShort[0])} ${withShort[0].name}`,
+      winner: labelOf(withShort[0]),
       stat: `${withShort[0].stats.ultraShortCorrect} ultra-short hit${withShort[0].stats.ultraShortCorrect > 1 ? "s" : ""}`
     });
   }
-  return awards;
+
+  // 7. Patient Listener (15s+ snippet wins)
+  const withLong = competing
+    .filter(p => p.stats && p.stats.longListenCorrect > 0)
+    .sort((a, b) => b.stats.longListenCorrect - a.stats.longListenCorrect);
+  if (withLong.length > 0) {
+    candidates.push({
+      title: "🎧 Patient Listener",
+      winner: labelOf(withLong[0]),
+      stat: `${withLong[0].stats.longListenCorrect} win${withLong[0].stats.longListenCorrect > 1 ? "s" : ""} on 15s+ clips`
+    });
+  }
+
+  // 8. Knew [Artist] the Best (ONLY applicable if 2+ distinct artists played in the match!)
+  if (distinctArtistsInMatch.size >= 2) {
+    let bestArtistCombo = null;
+    competing.forEach(p => {
+      if (!p.stats || !p.stats.artistHits) return;
+      Object.entries(p.stats.artistHits).forEach(([artist, count]) => {
+        if (count >= 2 && (!bestArtistCombo || count > bestArtistCombo.count)) {
+          bestArtistCombo = { p, artist, count };
+        }
+      });
+    });
+    if (bestArtistCombo) {
+      candidates.push({
+        title: `💖 Knew ${bestArtistCombo.artist} Best`,
+        winner: labelOf(bestArtistCombo.p),
+        stat: `${bestArtistCombo.count} ${bestArtistCombo.artist} songs right`
+      });
+    }
+  }
+
+  // 9. One-Shot Sniper (most 0-wrong-guess rounds, >= 2)
+  const withSniper = competing
+    .filter(p => p.stats && p.stats.zeroWrongRounds >= 2)
+    .sort((a, b) => b.stats.zeroWrongRounds - a.stats.zeroWrongRounds);
+  if (withSniper.length > 0) {
+    candidates.push({
+      title: "🎯 One-Shot Sniper",
+      winner: labelOf(withSniper[0]),
+      stat: `${withSniper[0].stats.zeroWrongRounds} first-try guesses`
+    });
+  }
+
+  // 10. Hot Streak (longest streak >= 2)
+  const withStreak = competing
+    .filter(p => p.stats && p.stats.maxStreak >= 2)
+    .sort((a, b) => b.stats.maxStreak - a.stats.maxStreak);
+  if (withStreak.length > 0) {
+    candidates.push({
+      title: "🔥 Hot Streak",
+      winner: labelOf(withStreak[0]),
+      stat: `${withStreak[0].stats.maxStreak} correct in a row`
+    });
+  }
+
+  // 11. Quick Draw (most #1 fastest guesses in a round, 2+ players)
+  if (competing.length >= 2) {
+    const withFirst = competing
+      .filter(p => p.stats && p.stats.firstToGuessCount >= 2)
+      .sort((a, b) => b.stats.firstToGuessCount - a.stats.firstToGuessCount);
+    if (withFirst.length > 0) {
+      candidates.push({
+        title: "🚀 Quick Draw",
+        winner: labelOf(withFirst[0]),
+        stat: `1st to guess ${withFirst[0].stats.firstToGuessCount} times`
+      });
+    }
+  }
+
+  // 12. Serial Skipper (most skips >= 2)
+  const withSkips = competing
+    .filter(p => p.stats && p.stats.skips >= 2)
+    .sort((a, b) => b.stats.skips - a.stats.skips);
+  if (withSkips.length > 0) {
+    candidates.push({
+      title: "⏭️ Serial Skipper",
+      winner: labelOf(withSkips[0]),
+      stat: `Skipped ${withSkips[0].stats.skips} songs`
+    });
+  }
+
+  // 13. Single-Round Explosion (biggest single round)
+  const withBigRound = competing
+    .filter(p => p.stats && p.stats.highestSingleRound > 0)
+    .sort((a, b) => b.stats.highestSingleRound - a.stats.highestSingleRound);
+  if (withBigRound.length > 0) {
+    candidates.push({
+      title: "💥 Biggest Round",
+      winner: labelOf(withBigRound[0]),
+      stat: `+${withBigRound[0].stats.highestSingleRound} pts in 1 round`
+    });
+  }
+
+  // 14. Music Historian (most album/year bonus hits)
+  const withBonus = competing
+    .filter(p => p.stats && p.stats.bonusHits > 0)
+    .sort((a, b) => b.stats.bonusHits - a.stats.bonusHits);
+  if (withBonus.length > 0) {
+    candidates.push({
+      title: "💿 Music Historian",
+      winner: labelOf(withBonus[0]),
+      stat: `${withBonus[0].stats.bonusHits} album/year bonus${withBonus[0].stats.bonusHits > 1 ? "es" : ""}`
+    });
+  }
+
+  // 15. Chaos Agent (most sabotage power-ups used)
+  const withChaos = competing
+    .filter(p => p.stats && p.stats.powerUpsUsed > 0)
+    .sort((a, b) => b.stats.powerUpsUsed - a.stats.powerUpsUsed);
+  if (withChaos.length > 0) {
+    candidates.push({
+      title: "💣 Chaos Agent",
+      winner: labelOf(withChaos[0]),
+      stat: `${withChaos[0].stats.powerUpsUsed} power-up${withChaos[0].stats.powerUpsUsed > 1 ? "s" : ""} used`
+    });
+  }
+
+  // 16. Never Give Up (guessed right after 2+ wrong tries)
+  const withComeback = competing
+    .filter(p => p.stats && p.stats.comebackRounds > 0)
+    .sort((a, b) => b.stats.comebackRounds - a.stats.comebackRounds);
+  if (withComeback.length > 0) {
+    candidates.push({
+      title: "🔄 Never Give Up",
+      winner: labelOf(withComeback[0]),
+      stat: `${withComeback[0].stats.comebackRounds} comeback guess${withComeback[0].stats.comebackRounds > 1 ? "es" : ""}`
+    });
+  }
+
+  // 17. Perfect Accuracy (0 wrong guesses, >= 2 correct)
+  const withPerfect = competing
+    .filter(p => p.stats && p.stats.correctCount >= 2 && p.stats.totalWrong === 0)
+    .sort((a, b) => b.stats.correctCount - a.stats.correctCount);
+  if (withPerfect.length > 0) {
+    candidates.push({
+      title: "✨ Flawless Ear",
+      winner: labelOf(withPerfect[0]),
+      stat: `100% accuracy (${withPerfect[0].stats.correctCount}/${withPerfect[0].stats.correctCount})`
+    });
+  }
+
+  // 18. Photo Finish or Untouchable (margin between #1 and #2)
+  if (competing.length >= 2) {
+    const byScore = competing.slice().sort((a, b) => b.score - a.score);
+    const diff = byScore[0].score - byScore[1].score;
+    if (diff > 0 && diff <= 200) {
+      candidates.push({
+        title: "📸 Photo Finish",
+        winner: `${byScore[0].name} vs ${byScore[1].name}`,
+        stat: `Only ${diff} pts apart!`
+      });
+    } else if (diff >= 800) {
+      candidates.push({
+        title: "👑 Untouchable",
+        winner: labelOf(byScore[0]),
+        stat: `Won by ${diff} pts!`
+      });
+    }
+  }
+
+  // Randomly pick 3 (occasionally 4 or max 5) applicable awards
+  const shuffled = shuffle(candidates);
+  const desiredCount = Math.min(5, shuffled.length <= 3 ? shuffled.length : (Math.random() < 0.65 ? 3 : (Math.random() < 0.65 ? 4 : 5)));
+  return shuffled.slice(0, desiredCount);
 }
 
 function showMpFinalScore(maxPossible, superlatives = []) {
@@ -6772,7 +7029,8 @@ function showMpFinalScore(maxPossible, superlatives = []) {
     mpSuperlativesGrid.style.display = "none";
   }
 
-  continueGameBtn.style.display = mpRole === "guest" ? "none" : "inline-block";
+  continueGameBtn.style.display = "inline-block";
+  continueGameBtn.disabled = false;
 }
 
 /* ========== CORE GAME LOOP & MOBILE-RELIABLE AUDIO ========== */
@@ -6826,7 +7084,7 @@ window.executeStartMatch = function(count) {
       p.doubleDownActive = false;
       p.albumWon = false;
       p.yearWon = false;
-      p.stats = { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 };
+      p.stats = createEmptyPlayerStats();
     });
   }
 
@@ -7188,11 +7446,7 @@ function handleGuess() {
         hostPlayer.roundStatus = "guessed";
         hostPlayer.roundPoints = totalAwarded;
         hostPlayer.lastBreakdown = { basePts, speedBonus, speedRank: mySpeedRank, streakBonus, streak: myStreakNow, penaltyDeducted, doubled: isDoubled };
-        if (!hostPlayer.stats) hostPlayer.stats = { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 };
-        hostPlayer.stats.correctCount += 1;
-        hostPlayer.stats.totalGuessTimeMs += Math.max(100, Date.now() - roundStartedAtMs);
-        if (highestTierUsedInRound <= 1) hostPlayer.stats.ultraShortCorrect += 1;
-        if (currentRoundIndex >= Math.max(0, gamePlaylist.length - 3)) hostPlayer.stats.final3Pts += totalAwarded;
+        recordPlayerCorrectStats(hostPlayer, currentTrack, highestTierUsedInRound, totalAwarded, mySpeedRank);
         updateStreakBadgeUI(hostPlayer.streak);
       }
       delete mpTierVotes[mpSelfId];
@@ -7375,6 +7629,8 @@ function skipRound() {
       hostPlayer.roundStatus = "skipped";
       hostPlayer.roundPoints = 0;
       hostPlayer.streak = 0;
+      if (!hostPlayer.stats) hostPlayer.stats = createEmptyPlayerStats();
+      hostPlayer.stats.skips += 1;
       updateStreakBadgeUI(0);
     }
     delete mpTierVotes[mpSelfId];
@@ -7528,6 +7784,13 @@ document.addEventListener("keydown", (e) => {
 navHomeBtn.addEventListener("click", () => navigateToHome(false));
 
 continueGameBtn.addEventListener("click", () => {
+  if (mpRole === "guest") {
+    if (mpHostConn && mpHostConn.open) {
+      continueGameBtn.disabled = true;
+      mpHostConn.send({ type: "request_continue_match" });
+    }
+    return;
+  }
   gameOverView.style.display = "none";
   homeView.style.display = "block";
   prepareMatchStart();
@@ -7946,6 +8209,8 @@ function applySabotageEffectOnSelf(powerUp, fromName) {
 function handleHostPowerUpUse(senderId, powerUp, targetId) {
   const sender = mpPlayers.find(p => p.id === senderId);
   if (!sender) return;
+  if (!sender.stats) sender.stats = createEmptyPlayerStats();
+  sender.stats.powerUpsUsed += 1;
   if (powerUp === "doubleDown") {
     sender.doubleDownActive = true;
     return;
