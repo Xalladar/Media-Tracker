@@ -2743,7 +2743,70 @@ let mpTeamMode = false;
 let mpSabotageMode = false;
 const AVATAR_ICONS = ["🎸", "🎤", "🎧", "🎹", "🥁", "🎷", "🎺", "🎻", "💿", "🪩", "⚡", "🔥", "🦊", "👾", "👑"];
 const MP_AVATAR_STORAGE_KEY = "snippet_guesser_mp_avatar_v1";
+const MP_CLIENT_ID_KEY = "snippet_guesser_client_id_v1";
+const MP_SESSION_KEY = "snippet_guesser_mp_session_v1";
 const HL_BEST_STORAGE_KEY = "snippet_guesser_hl_best_v1";
+
+function getOrCreateClientId() {
+  try {
+    let cid = localStorage.getItem(MP_CLIENT_ID_KEY);
+    if (!cid) {
+      cid = "c_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(MP_CLIENT_ID_KEY, cid);
+    }
+    return cid;
+  } catch (e) {
+    return "c_" + Math.random().toString(36).slice(2, 10);
+  }
+}
+const mpClientId = getOrCreateClientId();
+
+function saveGuestSession(roomCode) {
+  try {
+    localStorage.setItem(MP_SESSION_KEY, JSON.stringify({
+      role: "guest",
+      roomCode,
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function clearGuestSession() {
+  try { localStorage.removeItem(MP_SESSION_KEY); } catch (e) {}
+}
+
+function playCorrectSoundEffect() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+      gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.065 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.065);
+      osc.stop(now + idx * 0.065 + 0.3);
+    });
+  } catch (e) {}
+}
+
+function triggerCorrectSfxForRoom() {
+  // Solo or Host always plays on this device
+  playCorrectSoundEffect();
+  // In normal multiplayer (!mpPartySpeaker), broadcast so all devices play it too
+  if (mpRole === "host" && !mpPartySpeaker) {
+    mpBroadcast({ type: "play_correct_sfx" });
+  }
+}
 let mpSelfAvatar = "🎧";
 let roundStartedAtMs = 0;
 
@@ -4203,7 +4266,7 @@ function isSpectatorHost() {
 }
 
 function getActiveVotingPlayerCount() {
-  return getCompetingPlayers().filter(p => p.roundStatus === "guessing").length;
+  return getCompetingPlayers().filter(p => p.connected !== false && p.roundStatus === "guessing").length;
 }
 
 function getRequiredTierVotes() {
@@ -4322,11 +4385,18 @@ async function fetchArtistTracks(artistName) {
     return tracks;
   }
 
-  // Full catalog enabled
-  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=200`);
-  if (data && data.results) {
-    data.results.forEach(item => {
-      if (item.trackName && item.previewUrl) {
+  // Full catalog enabled: look up directly by artistId so related bands (e.g. One Direction for Harry Styles) are never mixed in
+  const lookupData = await jsonp(`https://itunes.apple.com/lookup?id=${artistData.artistId}&entity=song&limit=200`);
+  const targetArtistLower = artistData.artistName.toLowerCase();
+  const isStrictArtistMatch = (item) => {
+    if (item.artistId && artistData.artistId && item.artistId === artistData.artistId) return true;
+    const itemArtist = (item.artistName || "").toLowerCase();
+    return itemArtist === targetArtistLower || itemArtist.startsWith(targetArtistLower + " ") || itemArtist.startsWith(targetArtistLower + ",") || itemArtist.startsWith(targetArtistLower + " &");
+  };
+
+  if (lookupData && lookupData.results) {
+    lookupData.results.forEach(item => {
+      if (item.wrapperType === "track" && item.kind === "song" && item.trackName && item.previewUrl && isStrictArtistMatch(item)) {
         const baseKey = getBaseSongKey(item.trackName);
         if (!seenBaseKeys.has(baseKey)) {
           seenBaseKeys.add(baseKey);
@@ -4776,6 +4846,7 @@ function mpCleanup() {
 }
 
 function switchToSoloUI() {
+  clearGuestSession();
   if (mpRole !== "solo") {
     mpCleanup();
   }
@@ -4849,6 +4920,7 @@ function fallbackCopyText(text) {
 }
 
 mpLeaveBtn.addEventListener("click", () => {
+  clearGuestSession();
   mpCleanup();
   navigateToHome();
   setMpLobbyStatus("Left the room.", "info");
@@ -4916,9 +4988,23 @@ function startHostRoom() {
     });
     conn.on("close", () => {
       mpConnections.delete(conn.peer);
-      mpPlayers = mpPlayers.filter(p => p.id !== conn.peer);
+      const leaving = mpPlayers.find(p => p.id === conn.peer);
+      if (leaving) {
+        leaving.connected = false;
+        leaving.disconnectedAt = Date.now();
+        // Keep their seat & score for 2 minutes in case they refreshed the page
+        const savedClientId = leaving.clientId;
+        setTimeout(() => {
+          const stillGone = mpPlayers.find(p => p.clientId === savedClientId && p.connected === false && (Date.now() - (p.disconnectedAt || 0)) >= 115000);
+          if (stillGone) {
+            mpPlayers = mpPlayers.filter(p => p.clientId !== savedClientId);
+            renderMpPlayersLobby();
+            renderMpScoreboard();
+            broadcastHostLobbyState();
+          }
+        }, 120000);
+      }
       delete mpTierVotes[conn.peer];
-      mpPlayerWrongMap.delete(conn.peer);
       renderMpPlayersLobby();
       renderMpScoreboard();
       renderTierButtons();
@@ -4974,8 +5060,10 @@ function joinGuestRoom() {
       mpGuestWaitingCard.style.display = "block";
       setMpLobbyStatus(`Joined room ${rawCode}!`, "correct");
 
+      saveGuestSession(rawCode);
       conn.send({
         type: "join",
+        clientId: mpClientId,
         name: getPlayerDisplayName(),
         avatar: mpSelfAvatar
       });
@@ -5010,8 +5098,8 @@ mpJoinCodeInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") joinGuestRoom();
 });
 
-// Auto-fill ?room=XXXX invite link on load
-(function checkInviteRoomParam() {
+// Auto-fill ?room=XXXX invite link OR auto-reconnect if guest refreshed mid-session
+(function checkInviteOrReconnect() {
   try {
     const params = new URLSearchParams(window.location.search);
     const roomParam = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -5019,6 +5107,21 @@ mpJoinCodeInput.addEventListener("keydown", (e) => {
       switchToMpUI();
       mpJoinCodeInput.value = roomParam.slice(0, 8);
       setMpLobbyStatus(`Invite detected for room ${roomParam.slice(0, 8)} — enter your name and tap Join Room!`, "correct");
+      return;
+    }
+    const rawSession = localStorage.getItem(MP_SESSION_KEY);
+    if (rawSession) {
+      const sess = JSON.parse(rawSession);
+      if (sess && sess.role === "guest" && sess.roomCode && (Date.now() - (sess.savedAt || 0)) < 2 * 60 * 60 * 1000) {
+        switchToMpUI();
+        mpJoinCodeInput.value = sess.roomCode;
+        setMpLobbyStatus(`Reconnecting to room ${sess.roomCode}...`, "info");
+        setTimeout(() => {
+          if (mpRole === "solo" && mpJoinCodeInput.value === sess.roomCode) {
+            joinGuestRoom();
+          }
+        }, 450);
+      }
     }
   } catch (e) {}
 })();
@@ -5043,17 +5146,32 @@ function handleHostIncomingMessage(conn, msg) {
   if (!msg || typeof msg !== "object") return;
 
   if (msg.type === "join") {
-    const existing = mpPlayers.find(p => p.id === conn.peer);
-    if (!existing) {
-      mpPlayers.push({
+    const incomingClientId = msg.clientId || conn.peer;
+    let player = mpPlayers.find(p => p.clientId === incomingClientId || p.id === conn.peer);
+    if (player) {
+      // Reclaim seat on page refresh (preserve score, team, stats, and roundStatus!)
+      const oldPeerId = player.id;
+      player.id = conn.peer;
+      player.connected = true;
+      player.disconnectedAt = null;
+      if (msg.name) player.name = msg.name.slice(0, 20);
+      if (AVATAR_ICONS.includes(msg.avatar)) player.avatar = msg.avatar;
+      if (mpPlayerWrongMap.has(oldPeerId) && oldPeerId !== conn.peer) {
+        mpPlayerWrongMap.set(conn.peer, mpPlayerWrongMap.get(oldPeerId));
+        mpPlayerWrongMap.delete(oldPeerId);
+      }
+    } else {
+      player = {
         id: conn.peer,
+        clientId: incomingClientId,
+        connected: true,
         name: (msg.name || "Player").slice(0, 20),
         avatar: AVATAR_ICONS.includes(msg.avatar) ? msg.avatar : "🎧",
         score: 0,
         isHost: false,
         teamId: pickBalancedTeamId(),
         streak: 0,
-        roundStatus: "guessing",
+        roundStatus: mpRoundRevealed ? "skipped" : "guessing",
         roundPoints: 0,
         roundWrongPenaltyCount: 0,
         roundAccumulatedPenalty: 0,
@@ -5061,10 +5179,68 @@ function handleHostIncomingMessage(conn, msg) {
         albumWon: false,
         yearWon: false,
         stats: { totalGuessTimeMs: 0, correctCount: 0, totalWrong: 0, final3Pts: 0, ultraShortCorrect: 0 }
-      });
+      };
+      mpPlayers.push(player);
     }
+
     renderMpPlayersLobby();
+    renderMpScoreboard();
     broadcastHostLobbyState();
+
+    // Support joining mid-game or refreshing mid-round!
+    if (gameView.style.display === "block" && gamePlaylist[currentRoundIndex]) {
+      const currentTrack = gamePlaylist[currentRoundIndex];
+      const snap = getHostActivePoolSnapshot();
+      const unguessedNames = allSongs
+        .filter(s => !sessionGuessedKeys.has(s.trackKey))
+        .map(s => s.trackName);
+
+      conn.send({
+        type: "round_start",
+        roundIndex: currentRoundIndex,
+        totalRounds: gamePlaylist.length,
+        previewUrl: currentTrack.previewUrl,
+        randomOffset: randomOffset !== null ? randomOffset : 0,
+        songListNames: unguessedNames,
+        mpMode,
+        mpPartySpeaker,
+        mpTeamMode,
+        mpSabotageMode,
+        settings: getActiveSettings(),
+        activeArtists: snap.checkedArtists,
+        activeCustomSongs: snap.checkedCustomSongs,
+        disabledAlbums: snap.disabledSerialized,
+        players: mpPlayers,
+        selectedTierIndex,
+        highestTierUsedInRound,
+        remainingTimerSec: roundTimerTotal > 0 ? roundTimerRemaining : 0,
+        isPaused: isRoundPaused,
+        tierVotes: mpTierVotes
+      });
+
+      if (mpRoundRevealed) {
+        const anyoneGuessed = getCompetingPlayers().some(p => p.roundStatus === "guessed");
+        conn.send({
+          type: "round_reveal",
+          trackName: currentTrack.trackName,
+          artistName: currentTrack.artistName,
+          collectionName: currentTrack.collectionName || "",
+          releaseYear: currentTrack.releaseYear || "",
+          artworkUrl: currentTrack.artworkUrl || "",
+          trackKey: currentTrack.trackKey,
+          winnerName: null,
+          anyoneGuessed,
+          players: mpPlayers
+        });
+      }
+    }
+    return;
+  }
+
+  if (msg.type === "request_next_round") {
+    if (mpRoundRevealed) {
+      advanceRound();
+    }
     return;
   }
 
@@ -5186,6 +5362,7 @@ function handleHostIncomingMessage(conn, msg) {
 
       delete mpTierVotes[conn.peer];
 
+      triggerCorrectSfxForRoom();
       conn.send({
         type: "guess_accepted",
         points: totalPts,
@@ -5336,6 +5513,13 @@ function handleGuestIncomingMessage(msg) {
     return;
   }
 
+  if (msg.type === "play_correct_sfx") {
+    if (!mpPartySpeaker) {
+      playCorrectSoundEffect();
+    }
+    return;
+  }
+
   if (msg.type === "players_update") {
     mpPlayers = msg.players || [];
     const me = mpPlayers.find(p => p.id === mpSelfId);
@@ -5349,6 +5533,7 @@ function handleGuestIncomingMessage(msg) {
   }
 
   if (msg.type === "kicked") {
+    clearGuestSession();
     const reason = msg.reason || "You were removed from the room by the host.";
     mpCleanup();
     navigateToHome(true);
@@ -5444,8 +5629,29 @@ function handleGuestIncomingMessage(msg) {
       audio.load();
     }
 
+    if (typeof msg.selectedTierIndex === "number") {
+      selectedTierIndex = msg.selectedTierIndex;
+      highestTierUsedInRound = Math.max(highestTierUsedInRound, msg.highestTierUsedInRound || 0);
+      renderTierButtons();
+    }
+    if (msg.tierVotes) {
+      mpTierVotes = msg.tierVotes;
+      renderTierButtons();
+    }
     if (mpSyncedSettings.roundTimerSec > 0) {
       startRoundTimer(mpSyncedSettings.roundTimerSec);
+      if (typeof msg.remainingTimerSec === "number" && msg.remainingTimerSec > 0) {
+        roundTimerRemaining = msg.remainingTimerSec;
+        updateVinylTimerVisuals();
+      }
+    }
+    if (msg.isPaused) {
+      setRoundPausedState(true, roundTimerRemaining, false);
+    }
+    if (me && me.roundStatus !== "guessing") {
+      guessInput.disabled = true;
+      submitBtn.disabled = true;
+      skipBtn.disabled = true;
     }
     return;
   }
@@ -5541,11 +5747,21 @@ function handleGuestIncomingMessage(msg) {
       <div class="${bannerClass}">
         <h3>${heading}</h3>
         ${buildRevealMediaHtml(msg.trackName, msg.artistName, msg.collectionName, msg.releaseYear, msg.artworkUrl)}
-        <p style="font-size:0.82rem; opacity:0.9; margin:0.3rem 0;">Waiting for host to start the next round...</p>
         ${buildReactionBarHtml()}
+        <button id="guest-next-round-btn" class="${msg.anyoneGuessed ? "next-round-btn" : "next-round-skipped-btn"}" style="margin-top:0.65rem;">Next Round ➔</button>
       </div>
     `;
     bindReactionBarButtons(correctPanelContainer);
+    const gNextBtn = document.getElementById("guest-next-round-btn");
+    if (gNextBtn) {
+      gNextBtn.addEventListener("click", () => {
+        gNextBtn.disabled = true;
+        gNextBtn.innerText = "Starting Next Round...";
+        if (mpHostConn && mpHostConn.open) {
+          mpHostConn.send({ type: "request_next_round" });
+        }
+      });
+    }
     return;
   }
 
@@ -6018,7 +6234,7 @@ function isGuessMatch(userGuess, track) {
 
 function checkHostAllPlayersFinished() {
   if (mpRole !== "host" || mpRoundRevealed) return;
-  const competing = getCompetingPlayers();
+  const competing = getCompetingPlayers().filter(p => p.connected !== false);
   if (competing.length === 0) return;
   const allDone = competing.every(p => p.roundStatus !== "guessing");
   if (allDone) {
@@ -6666,6 +6882,7 @@ function handleGuess() {
     }
 
     const breakdownHtml = buildPointsBreakdownHtml(basePts, speedBonus, mySpeedRank, streakBonus, myStreakNow, penaltyDeducted, isDoubled);
+    triggerCorrectSfxForRoom();
     launchCelebration();
     feedback.innerText = "";
 
