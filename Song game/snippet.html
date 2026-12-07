@@ -2116,6 +2116,30 @@
     gap: 0.5rem;
     flex-wrap: wrap;
   }
+  #play-btn {
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+  }
+  #play-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0891b2, #2563eb);
+  }
+  #submit-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  }
+  #submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #059669, #047857);
+  }
+  #mp-pause-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #151322;
+    font-weight: 800;
+  }
+  #mp-pause-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  }
   #skip-btn.confirming-skip {
     background: #ef4444 !important;
     color: #fff !important;
@@ -2241,7 +2265,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
-    <span id="app-version-badge" class="version-badge">v2.7</span>
+    <span id="app-version-badge" class="version-badge">v2.8</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2937,7 +2961,7 @@ let mpPauseVotes = new Set();
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
-const APP_VERSION = "v2.7";
+const APP_VERSION = "v2.8";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
@@ -6260,8 +6284,8 @@ function updateVinylTimerVisuals() {
   } else {
     vinylTimerWidget.classList.remove("urgent");
   }
-  const canTogglePause = mpRole !== "guest" && !mpRoundRevealed;
-  vinylProgressSvg.classList.toggle("not-clickable", !canTogglePause);
+  const canClickVinyl = !mpRoundRevealed;
+  vinylProgressSvg.classList.toggle("not-clickable", !canClickVinyl);
   vinylSvgIconGroup.style.display = isRoundPaused ? "block" : "none";
 }
 
@@ -6327,17 +6351,20 @@ function getPauseVoteRequired() {
 }
 
 function updatePauseVoteBtnUI() {
-  if (mpRole === "solo" || mpRoundRevealed) {
+  // Only show the quick vote-to-pause button when there is an active pause/resume vote!
+  if (mpRole === "solo" || mpRoundRevealed || mpPauseVotes.size === 0) {
     mpPauseBtn.style.display = "none";
     return;
   }
   mpPauseBtn.style.display = "inline-block";
   mpPauseBtn.disabled = false;
+  const req = getPauseVoteRequired();
+  const count = mpPauseVotes.size;
   if (mpRole === "host") {
-    mpPauseBtn.innerText = isRoundPaused ? "▶ Resume" : "⏸ Pause";
+    mpPauseBtn.innerText = isRoundPaused
+      ? `▶ Resume (${count}/${req} voted)`
+      : `⏸ Pause (${count}/${req} voted)`;
   } else {
-    const req = getPauseVoteRequired();
-    const count = mpPauseVotes.size;
     const voted = mpPauseVotes.has(mpSelfId);
     const label = isRoundPaused ? "▶ Vote Resume" : "⏸ Vote Pause";
     mpPauseBtn.innerText = `${label} (${count}/${req})${voted ? " ✓" : ""}`;
@@ -6375,7 +6402,13 @@ mpPauseBtn.addEventListener("click", () => {
 
 vinylProgressSvg.addEventListener("click", (e) => {
   e.stopPropagation();
-  if (mpRole === "guest" || mpRoundRevealed || roundTimerTotal <= 0) return;
+  if (mpRoundRevealed || roundTimerTotal <= 0) return;
+  if (mpRole === "guest") {
+    if (mpHostConn && mpHostConn.open) {
+      mpHostConn.send({ type: "vote_pause" });
+    }
+    return;
+  }
   mpPauseVotes.clear();
   if (mpRole === "host") mpBroadcast({ type: "pause_votes_update", votes: [] });
   setRoundPausedState(!isRoundPaused, roundTimerRemaining, true);
