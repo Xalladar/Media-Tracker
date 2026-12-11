@@ -2257,6 +2257,191 @@
       top: 100%;
     }
   }
+
+/* Playlists Manager (v2.12) */
+.playlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  max-height: 170px;
+  overflow-y: auto;
+}
+.playlist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: rgba(29, 24, 49, 0.9);
+  border: 1px solid #3b3060;
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.playlist-row:hover {
+  border-color: #a855f7;
+  background: rgba(45, 36, 77, 0.95);
+}
+.playlist-row.selected {
+  border-color: #ec4899;
+  background: rgba(236, 72, 153, 0.12);
+}
+.playlist-row-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+}
+.playlist-row-left input[type="checkbox"] {
+  accent-color: #ec4899;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.playlist-title-btn {
+  background: none;
+  border: none;
+  color: #f3f4f6;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-family: inherit;
+}
+.playlist-title-btn:hover .playlist-name-text {
+  color: #f472b6;
+  text-decoration: underline;
+}
+.playlist-name-text {
+  font-weight: 700;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playlist-meta-text {
+  font-size: 0.74rem;
+  color: #9ca3af;
+}
+.playlist-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.playlist-open-btn {
+  background: rgba(168, 85, 247, 0.22);
+  border: 1px solid rgba(168, 85, 247, 0.55);
+  color: #e9d5ff;
+  border-radius: 6px;
+  padding: 0.26rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 0;
+}
+.playlist-open-btn:hover {
+  background: rgba(168, 85, 247, 0.4);
+}
+.playlist-del-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  border-radius: 6px;
+  padding: 0.22rem 0.48rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 0;
+}
+.playlist-del-btn:hover {
+  background: rgba(239, 68, 68, 0.35);
+}
+.playlist-upload-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.playlist-upload-label:hover {
+  opacity: 0.92;
+}
+.playlist-artist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.playlist-artist-row:hover {
+  background: rgba(168, 85, 247, 0.14);
+  border-color: rgba(168, 85, 247, 0.35);
+}
+.playlist-artist-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+.playlist-artist-name {
+  cursor: pointer;
+  color: #f3f4f6;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playlist-artist-name:hover {
+  color: #f472b6;
+  text-decoration: underline;
+}
+.playlist-artist-count {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+.playlist-album-btn {
+  background: rgba(59, 48, 96, 0.9);
+  border: 1px solid #4c3d7a;
+  color: #d8b4fe;
+  border-radius: 6px;
+  padding: 0.2rem 0.48rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+.playlist-album-btn:hover {
+  background: rgba(168, 85, 247, 0.35);
+}
+.playlist-album-btn.filtered {
+  border-color: #ec4899;
+  color: #fbcfe8;
+  background: rgba(236, 72, 153, 0.25);
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2283,7 +2468,7 @@
   <div class="banner-left">
     <button id="nav-home-btn" class="home-nav-btn">⌂ Home</button>
     <span class="banner-title">🎵 Snippet Guesser</span>
-    <span id="app-version-badge" class="version-badge">v2.10</span>
+    <span id="app-version-badge" class="version-badge">v2.13</span>
   </div>
 
   <a href="index.html" class="arcade-home-btn">🎮 Arcade Hub</a>
@@ -2466,11 +2651,23 @@
         </div>
 
         <div class="apple-import-box" id="apple-music-import-box">
-          <h3>🍎 Import Apple Music Shared Playlist (Solo &amp; Host Only)</h3>
-          <div class="mp-row">
-            <input type="text" id="apple-playlist-url-input" placeholder="Paste Apple Music playlist URL (music.apple.com/.../playlist/...)" />
-            <button id="apple-playlist-import-btn" class="secondary" style="margin:0;">Import Playlist</button>
+          <h3>🎵 Playlists (Solo &amp; Host Only)</h3>
+          <div id="playlist-list-container" class="playlist-list"></div>
+          <div class="mp-row" style="align-items:center;">
+            <input type="text" id="playlist-name-input" placeholder="Optional playlist name..." style="flex:1;" />
+            <label class="playlist-upload-label" title="Upload a .txt file with Artist - Song lines">
+              📁 Upload .txt Playlist
+              <input type="file" id="playlist-file-input" accept=".txt,text/plain" style="display:none;" />
+            </label>
           </div>
+          <details style="margin-top:0.45rem;">
+            <summary style="font-size:0.76rem; color:#9ca3af; cursor:pointer;">Or paste track list as a playlist (Artist - Song, one per line)</summary>
+            <div style="margin-top:0.45rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <input type="text" id="playlist-paste-name-input" placeholder="Playlist name (e.g. Road Trip Mix)" style="width:100%; box-sizing:border-box;" />
+              <textarea id="apple-playlist-paste-input" rows="3" placeholder="Taylor Swift - Cruel Summer&#10;Sabrina Carpenter - Espresso&#10;Harry Styles - As It Was" style="width:100%; box-sizing:border-box; background:#1d1831; border:1px solid #3b3060; color:#f3f4f6; border-radius:6px; padding:0.45rem 0.6rem; font-size:0.82rem; font-family:inherit; resize:vertical;"></textarea>
+              <button id="apple-playlist-paste-btn" class="secondary" style="align-self:flex-start; margin:0; padding:0.4rem 0.85rem; font-size:0.8rem;">Save as Playlist</button>
+            </div>
+          </details>
           <div id="apple-playlist-feedback" style="font-size:0.78rem; margin-top:0.4rem; min-height:1rem;"></div>
         </div>
 
@@ -2800,6 +2997,9 @@ let presetArtists = [
 let customSongsList = [];
 let artistDisabledAlbums = {};
 let selectedArtistsState = new Set(presetArtists);
+let userPlaylists = [];
+const selectedPlaylistIds = new Set();
+const playlistDisabledArtists = {}; // playlistId -> Set of disabled artist names
 let selectedCustomSongsState = new Set();
 
 let selectedArtists = [];
@@ -3021,7 +3221,7 @@ let mpPauseVotes = new Set();
 let soloStreak = 0;
 let roundCorrectCount = 0;
 let roundBonusState = { albumWon: false, yearWon: false };
-const APP_VERSION = "v2.10";
+const APP_VERSION = "v2.13";
 let roundTimerInterval = null;
 let roundTimerRemaining = 0;
 let roundTimerTotal = 0;
@@ -3189,8 +3389,10 @@ const guestSuggestSongInput = document.getElementById("guest-suggest-song-input"
 const guestSuggestSongArtistInput = document.getElementById("guest-suggest-song-artist-input");
 const guestSuggestSongBtn = document.getElementById("guest-suggest-song-btn");
 const guestSuggestFeedback = document.getElementById("guest-suggest-feedback");
-const applePlaylistUrlInput = document.getElementById("apple-playlist-url-input");
-const applePlaylistImportBtn = document.getElementById("apple-playlist-import-btn");
+const playlistListContainer = document.getElementById("playlist-list-container");
+const playlistNameInput = document.getElementById("playlist-name-input");
+const playlistFileInput = document.getElementById("playlist-file-input");
+const playlistPasteNameInput = document.getElementById("playlist-paste-name-input");
 const applePlaylistFeedback = document.getElementById("apple-playlist-feedback");
 const sabotageAlert = document.getElementById("sabotage-alert");
 const powerupBar = document.getElementById("powerup-bar");
@@ -3670,13 +3872,14 @@ function getHostActivePoolSnapshot() {
   const checkedCustomSongs = customSongsList
     .filter(s => checkedSongKeys.has(s.trackKey))
     .map(s => ({ trackKey: s.trackKey, trackName: s.trackName, artistName: s.artistName }));
+  const checkedPlaylists = typeof getSelectedPlaylistSummaries === "function" ? getSelectedPlaylistSummaries() : [];
   const disabledSerialized = {};
   Object.keys(artistDisabledAlbums).forEach(artist => {
     if (artistDisabledAlbums[artist] && artistDisabledAlbums[artist].size > 0) {
       disabledSerialized[artist] = Array.from(artistDisabledAlbums[artist]);
     }
   });
-  return { checkedArtists, checkedCustomSongs, disabledSerialized };
+  return { checkedArtists, checkedCustomSongs, checkedPlaylists, disabledSerialized };
 }
 
 function renderQuickChips() {
@@ -3697,6 +3900,9 @@ function renderQuickChips() {
   activeCustomList.forEach(s => {
     if (s.artistName) activeSet.add(s.artistName);
   });
+  if (mpRole !== "guest" && typeof getSelectedPlaylistTopArtists === "function") {
+    getSelectedPlaylistTopArtists(15).forEach(a => activeSet.add(a));
+  }
 
   if (activeSet.size === 0) {
     quickChips.innerHTML = `<span style="font-size: 0.75rem; color: #9ca3af; padding: 0.2rem;">No artists selected</span>`;
@@ -3718,6 +3924,7 @@ function renderQuickChips() {
 function updateTopBanner() {
   let checkedArtists = [];
   let checkedCustomSongs = [];
+  let checkedPlaylists = [];
   if (mpRole === "guest") {
     checkedArtists = mpSyncedArtists;
     checkedCustomSongs = mpSyncedCustomSongs;
@@ -3725,19 +3932,25 @@ function updateTopBanner() {
     const snap = getHostActivePoolSnapshot();
     checkedArtists = snap.checkedArtists;
     checkedCustomSongs = snap.checkedCustomSongs;
+    checkedPlaylists = snap.checkedPlaylists || [];
     if (mpRole === "host") {
       broadcastHostLobbyState();
     }
   }
   const checkedSongsCount = checkedCustomSongs.length;
+  const checkedPlCount = checkedPlaylists.length;
   const totalCount = checkedArtists.length;
 
-  if (totalCount === 0 && checkedSongsCount === 0) {
+  if (totalCount === 0 && checkedSongsCount === 0 && checkedPlCount === 0) {
     bannerArtistsContent.innerHTML = "<strong>Active:</strong> None selected";
-  } else if (totalCount <= 5 && checkedSongsCount === 0) {
+  } else if (totalCount <= 5 && checkedSongsCount === 0 && checkedPlCount === 0) {
     bannerArtistsContent.innerHTML = `<strong>Active:</strong> ${checkedArtists.join(", ")}`;
+  } else if (totalCount === 0 && checkedSongsCount === 0 && checkedPlCount === 1) {
+    const pl = checkedPlaylists[0];
+    bannerArtistsContent.innerHTML = `<strong>Active:</strong> 🎵 ${pl.name} (${pl.enabledArtistCount} artists · ${pl.enabledSongCount.toLocaleString()} songs)`;
   } else {
-    let listItemsHTML = checkedArtists.map(artist => `<div class="dropdown-item">✓ ${artist}</div>`).join("");
+    let listItemsHTML = checkedPlaylists.map(pl => `<div class="dropdown-item">🎵 ${pl.name} (${pl.enabledArtistCount} artists)</div>`).join("");
+    listItemsHTML += checkedArtists.map(artist => `<div class="dropdown-item">✓ ${artist}</div>`).join("");
     
     if (checkedSongsCount > 0) {
       const sublistItems = checkedCustomSongs.map(song => 
@@ -3763,7 +3976,7 @@ function updateTopBanner() {
 
     bannerArtistsContent.innerHTML = `
       <div id="active-artists-pill-btn" class="${pillClass}">
-        <span>${totalCount} Artists${checkedSongsCount > 0 ? ` + ${checkedSongsCount} Songs` : ''}</span>
+        <span>${totalCount > 0 ? `${totalCount} Artists` : ''}${checkedPlCount > 0 ? `${totalCount > 0 ? ' + ' : ''}${checkedPlCount} Playlist${checkedPlCount > 1 ? 's' : ''}` : ''}${checkedSongsCount > 0 ? `${(totalCount > 0 || checkedPlCount > 0) ? ' + ' : ''}${checkedSongsCount} Songs` : ''}</span>
         <span style="font-size:0.7rem;">▾</span>
       </div>
       <div id="active-artists-dropdown-el" class="${dropdownClass}">
@@ -3835,14 +4048,17 @@ function renderArtistCheckboxes() {
   updateTopBanner();
 }
 
-async function openArtistAlbumManager(artistName) {
+async function openArtistAlbumManager(artistName, returnToPlaylistId = null) {
   closeActiveFloatingWindow();
   
   const flyout = document.createElement("div");
   flyout.className = "floating-tracks-window";
   flyout.innerHTML = `
     <div class="tracks-window-header">
-      <span>Manage Albums: ${artistName}</span>
+      <div style="display:flex; align-items:center; gap:0.5rem; min-width:0;">
+        ${returnToPlaylistId ? `<button id="album-back-to-playlist-btn" class="small-btn" style="margin:0;">← Playlist</button>` : ""}
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Manage Albums: ${artistName}</span>
+      </div>
       <span class="close-btn">&times;</span>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
@@ -3857,6 +4073,13 @@ async function openArtistAlbumManager(artistName) {
     </div>
   `;
 
+  const backPlBtn = flyout.querySelector("#album-back-to-playlist-btn");
+  if (backPlBtn && returnToPlaylistId) {
+    backPlBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openPlaylistArtistsManager(returnToPlaylistId);
+    });
+  }
   flyout.querySelector(".close-btn").addEventListener("click", (e) => {
     e.stopPropagation();
     flyout.remove();
@@ -3939,6 +4162,7 @@ async function openArtistAlbumManager(artistName) {
           disabledSet.add(album.collectionId);
         }
         renderArtistCheckboxes();
+        if (typeof renderPlaylistList === 'function') renderPlaylistList();
       });
 
       gridArea.appendChild(item);
@@ -3951,12 +4175,14 @@ async function openArtistAlbumManager(artistName) {
     disabledSet.clear();
     renderAlbumCheckboxesGrid();
     renderArtistCheckboxes();
+    if (typeof renderPlaylistList === 'function') renderPlaylistList();
   });
 
   flyout.querySelector("#disable-all-albums-btn").addEventListener("click", () => {
     albums.forEach(album => disabledSet.add(album.collectionId));
     renderAlbumCheckboxesGrid();
     renderArtistCheckboxes();
+    if (typeof renderPlaylistList === 'function') renderPlaylistList();
   });
 }
 
@@ -4632,22 +4858,29 @@ async function startLoadingGame() {
   selectedArtists = Array.from(artistCbs).map(cb => cb.value);
   const selectedSongKeys = new Set(Array.from(songCbs).map(cb => cb.value));
 
-  if (selectedArtists.length === 0 && selectedSongKeys.size === 0) {
+  const activePlaylists = typeof getSelectedPlaylists === "function" ? getSelectedPlaylists() : [];
+
+  if (selectedArtists.length === 0 && selectedSongKeys.size === 0 && activePlaylists.length === 0) {
     homeStatus.className = "message wrong";
-    homeStatus.innerText = "Please select at least one artist or custom song.";
+    homeStatus.innerText = "Please select at least one artist, playlist, or custom song.";
     return;
   }
 
   homeStatus.className = "message info";
-  homeStatus.innerText = "Fetching library tracks...";
+  homeStatus.innerText = activePlaylists.length > 0 ? "Loading tracks from selected playlist(s)..." : "Fetching library tracks...";
   startGameBtn.disabled = true;
 
   try {
     const artistResults = await Promise.all(selectedArtists.map(artist => fetchArtistTracks(artist)));
+    const playlistResults = [];
+    for (const pl of activePlaylists) {
+      const plTracks = await fetchPlaylistTracks(pl);
+      playlistResults.push(plTracks);
+    }
     const selectedCustomSongs = customSongsList.filter(s => selectedSongKeys.has(s.trackKey));
 
     const uniqueMap = new Map();
-    artistResults.flat().concat(selectedCustomSongs).forEach(track => {
+    artistResults.flat().concat(playlistResults.flat(), selectedCustomSongs).forEach(track => {
       if (!uniqueMap.has(track.trackKey)) {
         uniqueMap.set(track.trackKey, track);
       }
@@ -7991,71 +8224,536 @@ async function handleHostGuestSongSuggestion(conn, guestName, songName, artistNa
   conn.send({ type: "suggest_feedback", ok: true, message: `Suggested "${match.trackName}" to host!` });
 }
 
-/* ========== APPLE MUSIC SHARED PLAYLIST IMPORT (SOLO & HOST ONLY) ========== */
-applePlaylistImportBtn.addEventListener("click", async () => {
-  if (mpRole === "guest") return;
-  const url = applePlaylistUrlInput.value.trim();
-  if (!url || !url.includes("music.apple.com")) {
-    applePlaylistFeedback.className = "wrong";
-    applePlaylistFeedback.innerText = "Please paste a valid music.apple.com shared playlist URL.";
+/* ========== PLAYLISTS MANAGER & TXT IMPORTER (SOLO & HOST ONLY) ========== */
+const applePlaylistPasteInput = document.getElementById("apple-playlist-paste-input");
+const applePlaylistPasteBtn = document.getElementById("apple-playlist-paste-btn");
+const USER_PLAYLISTS_STORAGE_KEY = "sn_user_playlists_v1";
+
+const EMBEDDED_DEFAULT_PLAYLISTS = [{"id":"pl_my_apple_music_library","name":"My Apple Music Library","builtIn":true,"artists":{"Taylor Swift":["The Life of a Showgirl (feat. Sabrina Carpenter)","Honey","CANCELLED!","Wood","Wi$h Li$t","Actually Romantic","Ruin The Friendship","Eldest Daughter","Father Figure","Opalite","Elizabeth Taylor","The Fate of Ophelia","I Look in People's Windows","Clara Bow","The Alchemy","The Smallest Man Who Ever Lived","I Can Do It With a Broken Heart","loml","I Can Fix Him (No Really I Can)","Who’s Afraid of Little Old Me?","Guilty as Sin?","Florida!!! (feat. Florence + the Machine)","Fresh Out The Slammer","But Daddy I Love Him","So Long, London","Down Bad","My Boy Only Breaks His Favorite Toys","The Tortured Poets Department","Fortnight (feat. Post Malone)","We Are Never Ever Getting Back Together","the lakes (original version)","Is It Over Now? (Taylor's Version) [From The Vault]","Suburban Legends (Taylor's Version) [From The Vault]","Now That We Don't Talk (Taylor's Version) [From The Vault]","Say Don't Go (Taylor's Version) [From The Vault]","\"Slut!\" (Taylor's Version) [From The Vault]","New Romantics (Taylor's Version)","You Are In Love (Taylor's Version)","Wonderland (Taylor's Version)","Clean (Taylor's Version)","I Know Places (Taylor's Version)","This Love (Taylor’s Version)","How You Get The Girl (Taylor's Version)","Wildest Dreams (Taylor's Version)","Bad Blood (Taylor's Version)","I Wish You Would (Taylor's Version)","Shake It Off (Taylor's Version)","All You Had To Do Was Stay (Taylor's Version)","Out Of The Woods (Taylor's Version)","Style (Taylor's Version)","Blank Space (Taylor's Version)","Welcome To New York (Taylor's Version)","Long Live","If This Was A Movie (Taylor’s Version)","Bye Bye Baby (Taylor’s Version) [From The Vault]","Don’t You (Taylor’s Version) [From The Vault]","We Were Happy (Taylor’s Version) [From The Vault]","Love Story (Taylor’s Version)","it's time to go (bonus track)","right where you left me (bonus track)","evermore (feat. Bon Iver)","closure","marjorie","cowboy like me","ivy","coney island (feat. The National)","dorothea","happiness","tolerate it","'tis the damn season","gold rush","champagne problems","willow","Timeless (Taylor's Version) (From The Vault)","Foolish One (Taylor's Version) (From The Vault)","Castles Crumbling (Taylor's Version) (From The Vault) [feat. Hayley Williams]","I Can See You (Taylor's Version) (From The Vault)","When Emma Falls In Love (Taylor's Version) (From The Vault)","Electric Touch (Taylor's Version) (From The Vault) [feat. Fall Out Boy]","Superman (Taylor's Version)","Ours (Taylor's Version)","Long Live (Taylor's Version)","Last Kiss (Taylor's Version)","Haunted (Taylor's Version)","Innocent (Taylor's Version)","Better Than Revenge (Taylor's Version)","Enchanted (Taylor's Version)","Never Grow Up (Taylor's Version)","The Story Of Us (Taylor's Version)","Mean (Taylor's Version)","Dear John (Taylor's Version)","Speak Now (Taylor's Version)","Back To December (Taylor's Version)","Sparks Fly (Taylor's Version)","Mine (Taylor's Version)","the lakes (bonus track)","hoax","peace","betty","epiphany","mad woman","invisible string","illicit affairs","this is me trying","august","seven","mirrorball","my tears ricochet","exile (feat. Bon Iver)","the last great american dynasty","cardigan","the 1","long story short","no body, no crime (feat. HAIM)","Snow On The Beach (feat. More Lana Del Rey)","Clean","I Know Places","This Love","How You Get the Girl","I Wish You Would","All You Had To Do Was Stay","Out of the Woods","Welcome To New York","All Too Well (10 Minute Version) [Taylor's Version] [From The Vault]","The Very First Night (Taylor's Version) [From The Vault]","Run (Taylor's Version) [From The Vault] [feat. Ed Sheeran]","Forever Winter (Taylor's Version) [From The Vault]","I Bet You Think About Me (Taylor's Version) [From The Vault] [feat. Chris Stapleton]","Message In A Bottle (Taylor's Version) [From The Vault]","Babe (Taylor's Version) [From The Vault]","Nothing New (Taylor's Version) [From The Vault] [feat. Phoebe Bridgers]","Better Man (Taylor's Version) [From The Vault]","Ronan (Taylor's Version)","State Of Grace (Acoustic Version) [Taylor's Version]","Girl At Home (Taylor's Version)","Come Back...Be Here (Taylor's Version)","The Moment I Knew (Taylor's Version)","Begin Again (Taylor's Version)","Starlight (Taylor's Version)","Everything Has Changed (Taylor's Version) [feat. Ed Sheeran]","The Lucky One (Taylor's Version)","Sad Beautiful Tragic (Taylor's Version)","Holy Ground (Taylor's Version)","Stay Stay Stay (Taylor's Version)","We Are Never Ever Getting Back Together (Taylor's Version)","I Almost Do (Taylor's Version)","22 (Taylor's Version)","Treacherous (Taylor's Version)","Red (Taylor's Version)","State Of Grace (Taylor's Version)","That’s When (Taylor’s Version) [From The Vault] [feat. Keith Urban]","Mr. Perfectly Fine (Taylor’s Version) [From The Vault]","You All Over Me (Taylor’s Version) [From The Vault] [feat. Maren Morris]","Today Was A Fairytale (Taylor’s Version)","The Other Side Of The Door (Taylor’s Version)","Superstar (Taylor’s Version)","Come In With The Rain (Taylor’s Version)","Forever & Always (Piano Version) [Taylor’s Version]","Untouchable (Taylor’s Version)","Jump Then Fall (Taylor’s Version)","Change (Taylor’s Version)","The Best Day (Taylor’s Version)","Forever & Always (Taylor’s Version)","The Way I Loved You (Taylor’s Version)","You’re Not Sorry (Taylor’s Version)","Tell Me Why (Taylor’s Version)","Breathe (Taylor’s Version) [feat. Colbie Caillat]","You Belong With Me (Taylor’s Version)","White Horse (Taylor’s Version)","Hey Stephen (Taylor’s Version)","Fifteen (Taylor’s Version)","New Year’s Day","Call It What You Want","This Is Why We Can’t Have Nice Things","Dress","Dancing With Our Hands Tied","King of My Heart","Getaway Car","Gorgeous","Look What You Made Me Do","I Did Something Bad","Lover","Blank Space","Fearless (Taylor’s Version)","All Too Well (Taylor's Version)","It’s Nice To Have A Friend","Afterglow","Soon You’ll Get Better (feat. The Chicks)","London Boy","Death By A Thousand Cuts","Cornelia Street","The Archer","I Think He Knows","Miss Americana & The Heartbreak Prince","Daylight","False God","Paper Rings","The Man","I Forgot That You Existed","I Knew You Were Trouble (Taylor's Version)","You're Not Sorry","Tell Me Why","Love Story","Dear Reader","Would've, Could've, Should've","High Infidelity","Paris","Bigger Than The Whole Sky","The Great War","Mastermind","Sweet Nothing","Karma","Labyrinth","Bejeweled","Vigilante Shit","Question...?","Midnight Rain","You're On Your Own, Kid","Snow On The Beach (feat. Lana Del Rey)","Anti-Hero","Lavender Haze","Maroon","Glitch","You Belong With Me","Bad Blood","ME! (feat. Brendon Urie of Panic! At The Disco)","Style","Delicate","Cruel Summer","Wildest Dreams","You Need To Calm Down","Shake It Off","Patient Zero","Cleveland!","Pink Clouding","Babylon"],"Gracie Abrams":["That’s So True","Close To You","Free Now","Good Luck Charlie","Normal Thing","Gave You I Gave You I","I Knew It, I Know You","Tough Love","Let It Happen","us. (feat. Taylor Swift)","I Love You, I'm Sorry","Blowing Smoke","Risk","Felt Good About You","Best","I know it won't work","Full machine","Where do we go now?","I should hate you","Will you cry?","Amelie","Difficult","This is what the drugs are for","Fault line","The blue","Right now","Block me out","Unsteady","405","Two people","Hit the Wall","Mess It Up","Minibar","I miss you, I’m sorry","Look at My Life","Mean It","I Told You Things","Good Reason","The Knife","21","Men Like You","Friend","Death Wish","Stay","Cool","Feels Like","Rockland","For Real This Time","Camden","The Bottom","Wishful Thinking","Older","Better","Hard to Sleep","Augusta","Painkillers","Alright"],"Summer Salt":["Bottleneck","Electrolytes","Take Carra Me","Deja Vu","Poolside","Abominable Snowman","Monday's Fácil","Coming Up","Coming Home Isn't Easy (feat. Phum Viphurit)","Get on Back to You","Time Away from Home (Remastered 2024)","Fading Away","Harvest Fair","Magic Boy","Speaking Sonar","Campanita","Tortilla Soup","Best Part of Me","My Destination","Baila","Little Legs","Full Catastrophe","Give My Heart a Little Break (Remastered 2024)","Going Native","Fire Flower","Driving to Hawaii (Juniper Version)","Sweet to Me (Remastered 2024)","Candy Wrappers","One Last Time","Driving to Hawaii"],"Olivia Rodrigo":["hope ur ok","favorite crime","jealousy, jealousy","happier","enough for you","good 4 u","1 step forward, 3 steps back","drivers license","traitor","brutal","deja vu","so american","stranger","scared of my guitar","girl i’ve always been","making the bed","obsessed","bad idea right?","logical","all-american bitch","vampire","drop dead","stupid song","maggots for brains","u + me = <3","the cure","expectations"],"Harry Styles":["Sign of the Times","Sunflower, Vol. 6","As It Was","Late Night Talking","Cinema","Satellite","Aperture","American Girls","Ready, Steady, Go!","Are You Listening Yet?","Taste Back","The Waiting Game","Season 2 Weight Loss","Coming Up Roses","Pop","Dance No More","Carla's Song","Golden","Watermelon Sugar","Adore You","Lights Up","Carolina","Kiwi","From the Dining Table"],"The Giving Moon":["Playing Tricks on Me","Embrace","Paper Lanterns","King of Clouds","Forever Awake","Natives","Hang Your Worries Out","In the Moment","Far and Wide","Scream in Joy","Crossing Lines","Into the Void","Great Awakening","Embers","Never Looking Back","Radiate","Wouldn't You","Lifted","Making Chemicals","California Sun","Velvet Smile","Hypnotized","Pink Skies"],"Vistas":["Sleeping With The Light On","Dopamine","Nowadays","Last Together","Is This All We Are?","Medicine","Start Again","Fade","Shout","Calm","Stranger","15 Years","Everything Changes in the End","Retrospect - Single Version","Sucker","Teenage Blues","Upside","I Know I Know","Eighteen"],"Early Eyes":["The Basement","Good Morning","Patternless","Feathers","Comfortable","Figure Drawing","Case for You (feat. Dizzy Fae)","Take You","Holding Hands","Penelope","Shake Me Awake","I'm Enough","Coffee","Better at Home","Sunbathing","Marigolds"],"Ripe":["Brendan","Ex-Life","Young Tom Rose","Flipside","Little Less Polite","Backup","Brother Sky","Caralee","First Time Feeling","Pedro","Passerby","Downward","Follow Through","Little Lighter","Goon Squad","Talk to the Moon"],"Good Kid":["Pox","Orbit","Drifting","Atlas","Down with the King","Aloe Lite","Faster","Slingshot","Alchemist","Nomu","Everything Everything","Witches","No Time to Explain","Tell Me You Know"],"Oscar Lang":["Take Me Apart","Crawl","Blow Ur Cash","On God","One Foot First","21st Century Hobby","I Feel Good","Velvet Dreams","Drinking Wine","Easy to Love","Get Out","Apple Juice","Flowers","Christmas Is Home"],"Red Vox":["Memories Lie","The Sound You Make","Traces","Reeling from the Rafters","From the Stars","Why Can't This Be Easy","Atom Bomb","Reno","Remember","As Long as I Can Dream","Visions and Afterthoughts","Almost a Stranger","In the Garden","Tell Me"],"Tyler, The Creator":["I Hope You Find Your Way Home","Balloon (feat. Doechii)","Like Him (feat. Lola Young)","Thought I Was Dead (feat. ScHoolboy Q & Santigold)","Tomorrow","Take Your Mask Off (feat. Daniel Caesar & Latoiya Williams)","Sticky (feat. GloRilla, Sexyy Red & Lil Wayne)","Judge Judy","I Killed You","Hey Jane","Darling, I (feat. Teezo Touchdown)","Noid","Rah Tah Tah","St. Chroma (feat. Daniel Caesar)"],"Dayglow":["Hot Rod","Cocoon","Every Little Thing I Say I Do","Fuzzybrain","Junior Varsity","Listerine","Close to You","Can I Call You Tonight?","False Direction","Something","Run the World!!!","Nicknames","Fair Game"],"Still Woozy":["Goodie Bag","Wolfcat","Forwards","Shotput","That's Life","Rocky","Cooks","Lucy (feat. Odie)","Ipanema (feat. Omar Apollo & Elujay)","Habit","Maybe She","Window","Foolsong"],"AC/DC":["Highway to Hell","Rock and Roll Ain't Noise Pollution","Shake a Leg","Have a Drink On Me","You Shook Me All Night Long","Back In Black","Let Me Put My Love Into You","Givin the Dog a Bone","What Do You Do for Money Honey","Hells Bells","Thunderstruck","Shoot to Thrill"],"khai dreams":["Summer Is Like a Dream","Fantasy","Lost in You","Drifting Away","Ultimately","In Love","All Over Again","New Place to Begin","Fireflies","Do You Wonder","Find Out","Sunkissed"],"Ritt Momney":["Command V","Golden Slumbers","(If) The Book Doesn't Sell","Show Runner 99","Wormwood","Lew's Lullaby","On Love (An Alternative Response to Almitra's Request)","Something, in General","Not Around","Phoebe","Put Your Records On","Paper News"],"WILLIS":["Catamaran","Slow Party","IDW2","Lay Low","More Than Happy","Only","FTV","Be Like That","CJ's Van","Ballad of the Basement","I Think I Like When It Rains","Now & Then"],"Yoke Lore":["World Wings","Only You","Protégé","Test Tube Messiah","Softy","Enough","Shake","Winona","Sensitive Heart (feat. Jax Anderson)","Fake You","Dead Ringer"],"Yot Club":["Lazy Eyes","Japan","New Day","Poison In Your Mind","Other World","Pixel","Human Nature","Stuntman","Nostalgia","no way !"],"Beach Bunny":["Cuffing Season","Promises","April","Dream Boy","Sports","Prom Queen","Painkiller","Shoegazer","Blame Game"],"Blanks":["We're Gonna Be Okay","Where Did the Time Go","Not Scared Anymore","Dance Alone","Love Situation (911)","What You Do to Me","Bittersweet","Higher","Sweaters"],"Ed Sheeran":["Bad Habits","The A Team","What Do I Know?","Galway Girl","Barcelona","Shape of You","Perfect","Thinking Out Loud","Castle on the Hill"],"Raleigh Ritchie":["You’re a Man Now, Boy (Live from the O2)","Above and Below (Rough and Ready Version)","Stronger Than Ever (Live from the O2)","Bloodsport (Live from the O2)","iLie","Love is Dumb","Party Fear","Aristocrats","Time in a Tree"],"Coldplay":["Hymn for the Weekend","Fix You","Adventure of a Lifetime","Paradise","Clocks","Yellow","Sparks","A Sky Full of Stars"],"half•alive":["Aawake at Night","creature","Pure Gold","The Fall","ok ok?","arrow","RUNAWAY","still feel."],"HUNNY":["all my luck","Televised","Lula, I'm Not Mad","Gilding the Lily","Cry for Me","Vowels (And the Importance of Being Me)","Hard to Believe","Hallways"],"Lion Sphere":["Love Yourself the Most","Feel Yourself Light Up","Sugar Rush","Silk Mountain","Thunder","Tendencies","Particles In Motion","Alice At Once"],"mxmtoon":["cliché (revisited)","feelings are fatal (revisited)","Bon Iver","lessons","quiet motions","fever dream","unspoken words","prom dress"],"Sabrina Carpenter":["Sue Me","Taste","Coincidence","Juno","Good Graces","Bed Chem","Please Please Please","Espresso"],"Two Door Cinema Club":["Happy Customers","Talk (Single Edit)","Sure Enough","Sun","Ordinary","What You Know","Undercover Martyn","19"],"ABBA":["Dancing Queen","Gimme! Gimme! Gimme! (A Man After Midnight)","The Winner Takes It All","S.O.S.","Does Your Mother Know","Chiquitita","Fernando"],"Agnes Obel":["Pass Them By","Dorian","Fuel to Fire","Riverside","Broken Sleep","Trojan Horses","Familiar"],"Matt Maltese":["Complicated","This is the Day","Kiss Me","Driving Just to Drive","Hello Black Dog","Irony Would Have It","As the World Caves In"],"Miracle of Sound":["Every Time You Look Around","Digital Shadow","Welcome Home","Normandy","Commander Shepard","Age of the Dragon","Sovngarde Song"],"Neck Deep":["Moody Weirdo","Dumbstruck Dumbf**k","We Need More Bricks","December","Lowlife","Fall","When You Know"],"Rex Orange County":["Never Had the Balls","Best Friend","Television / so Far so Good","Uno","Never Enough","Untitled","Sunflower"],"Sarah and the Sundays":["Chin Up","Coward","Veneer","Take Your Time","Ruby Fields","Sweet Dream","Moving On"],"Tally Hall":["Spring and a Storm","Hidden In the Sand","Taken for a Ride","Fate of the Stars","The Bidding","Turn the Lights Off","Ruler of Everything"],"Ariana Grande":["Into You","thank u, next","positions","nasty","34+35","Popular"],"Freedom Fry":["Rio Grande","Rescue","Tell Me It'll Be Alright","Catalina","1983","The Summer"],"Hippo Campus":["Epitaph","Vacation","Way It Goes","Why Even Try","Golden","Vines"],"Jim Croce":["Operator (That's Not the Way It Feels)","I'll Have to Say I Love You In a Song","Bad, Bad Leroy Brown","I Got a Name","You Don't Mess Around with Jim","Time in a Bottle"],"Low Roar":["Easy Way Out","Anything You Need","I'm Leaving","Nobody Loves Me Like You","I'll Keep Coming","Don't Be So Serious"],"Marsicans":["Throw Ourselves In","Swimming","Can I Stay Here Forever (pt. II)","Your Eyes","Pop-Ups (Sunny at the Weekend)","Little Things"],"Remo Drive":["Hold You","All You'll Ever Catch","Song of the Summer","Blue Ribbon","The Grind","Around the Sun"],"Secondhand Sound":["Dalmatian Painted Mailbox","Tell Me About Lakeside","Veritas","Stone's Throw","Dominoes","Car Sex"],"The Royston Club":["Believe it or Not","Mariana","52","Missed The Boat (Jumped in the Sea)","The Deep End","Mrs Narcissistic"],"Winnetka Bowling League":["The Romantic Way","Congratulations","Come to the Beach","CVS","On the 5","Slow Dances"],"Ax and the Hatchetmen":["Sunscreen","Existential Crisis, Pt. 1","Goofy","Where tf Did I Park My Car","Flagstaff"],"boy pablo":["Feeling Lonely","Sick Feeling","Losing You","Ready / Problems","Dance, Baby!"],"CLOVES":["Run","Care","Ugly Feelings","Give Me Nothing","Dreams"],"Cosmo Pyke":["Great Dane","Wish You Were Gone","Chronic Sunshine","Social Sites","Fillet Mignon"],"Daughtry":["It's Not Over","Home","Over You","Life After You","No Surprise"],"Declan McKenna":["The Key to Life on Earth","You Better Believe!!!","Twice Your Size","British Bombs","Brazil"],"Draumr":["Some Other Night","Slowly Burning Feelings","In a Daze","Sage Green Eyes","Elsewhere Forever"],"Emma Anderson":["Clusters","Bend the Round","I Was Miles Away","Willow and Mallow","The Presence"],"FUR":["Never Knew","Walking Back Home","If You Know That I'm Lonely","What Would I Do?","Nothing (Until Something Comes Along)"],"JAWNY":["Running","adios","i look better when i'm in love","giving up on you","Tombstone Grey"],"Louie Zong":["Hello, World","Pit Stop","Just a Quail","Don't Rain on My Parade","Thumbnail (feat. Brian David Gilbert)"],"Original Broadway Cast of \"Hamilton\"":["Who Lives, Who Dies, Who Tells Your Story","The Reynolds Pamphlet","The Adams Administration","Yorktown (The World Turned Upside Down)","Stay Alive"],"Pale Blue Eyes":["Sister","Illuminated","Spaces","Hang Out","Takes Me Over"],"Wallows":["Scrawny","Only Ecstasy","Your Apartment","Just Like a Movie","These Days"],"All Good Things":["In the Nick of Time (feat. Dan Muprhy)","The Pretender","I Have the Power (feat. Phil X)","I Surrender (feat. Dan Murphy)"],"Beach House":["Holiday House","Take Care","Myth","Space Song"],"Bruno Mars":["Grenade","That's What I Like","Just the Way You Are","The Lazy Song"],"COIN":["Run","Let It All Out (10:05)","Atlas","Crash My Car"],"Cuco":["Mesh Camp","Hydrocodone","Lo Que Siento","Bossa No Sé (feat. Jean Carter)"],"Dogpark":["Dive Bar Named Nirvana","Make It Happen","Now It's Over","Breaking In Brooklyn"],"Foreign Air":["Why Don't You Feel the Way I Do?","Loud Magic","Don't Use My Name","Everything Is Good Now"],"Frank Sinatra":["Come Fly with Me","The Way You Look Tonight","Fly Me to the Moon (feat. Count Basie and His Orchestra)","Fly Me to the Moon"],"Katy Perry":["Firework","Roar","Teenage Dream","California Gurls (feat. Snoop Dogg)"],"Khalid":["Young Dumb & Broke","Talk (feat. Disclosure)","Winter","Another Sad Love Song"],"Les Big Byrd":["I used to be lost but now i'm just gone","I Woke Up in a Dream","War In the Streets","Diamonds, Rhinestones and Hard Rain"],"Lunar Vacation":["Blue Honey","Unlucky","The Basement","Swimming"],"MISSIO":["The Higher You Climb","Time","Runaway","Goodbye to the Old Me"],"Noah Kahan":["Stick Season","Northern Attitude","New Perspective","American Cars"],"Noel Gallagher's High Flying Birds":["Council Skies","The Masterplan (Abbey Road Sessions)","If I Had A Gun…","This Is the Place"],"On Video":["Past Tense","Clap Trap","Bête Noire","Adversary"],"Peach Pit":["Seventeen","Drop the Guillotine","Thursday","Live at the Swamp"],"Post Malone":["Laugh It Off","Paranoid","Goodbyes (feat. Young Thug)","Stay"],"potsu":["Hold My Hand","Losing My Soul (feat. Snail's House)","Awake","Take Me There (feat. Chance Thrash)"],"The Backseat Lovers":["Davy Crochet","Kilby Girl","Heavy","Pool House"],"The Hails":["In Moments","When You Were Bored","Fiona","Younger"],"The Happy Fits":["No Instructions","Best Tears","Too Late","Hold Me Down"],"The Japanese House":["f  a  r  a  w  a  y","Maybe You're the Reason","Something Has to Change","Saw You In A Dream"],"The Polar Boys":["July","Nothing Has Changed","Barbados","After Breakfast"],"The Rare Occasions":["Origami","Macaroni Moon","Black Balloons","Notion"],"vern matz":["Enough + Enough + Enough + Enough","Earthboy","Shelby Park","Rabbit God"],"Aimee Carty":["Memories","2 days into college","One Day You Will Fly Too"],"Alvvays":["Dreams Tonite","Adult Diversion","Archie, Marry Me"],"Anri":["Remember Summer Days (Bonus Track)","WINDY SUMMER","悲しみがとまらない I CAN'T STOP THE LONELINESS"],"Austin Weber":["Mamma Mia","December Wherever You Are","I Don't Want to Miss You (Like I Do) [Like I Do]"],"Bad Suns":["Starjumper","One Magic Moment","Away We Go"],"Billy Joel":["We Didn't Start the Fire","Vienna","Piano Man"],"Bird and Byron":["Life Is a Bore","Me and Mrs. Rose","Shake It Off"],"BUBBLE TEA AND CIGARETTES":["French Movie","Happiness","5AM Empanada with You"],"Carver Commodore":["Wave","Blind","Misty Eyes"],"Crumb":["Ghostride","Locket","Plants"],"Day Wave":["Hard to Read","Drag","Something Here"],"Dr. Dog":["Shadow People","Where'd All the Time Go?","Nellie"],"Elestial":["Nothing's Gonna Change","Delphinium","Fire by Elestial"],"Feng Suave":["Maybe Another Time","I'm Warping Here","Toking, Dozing"],"Fleetwood Mac":["The Chain","Go Your Own Way","Little Lies"],"Jacob Sigman":["Think About You","Setback","Groovy California Darling"],"Jon Bryant":["Paradise","Light","Bad Happens"],"Kid Bloom":["Afterlife","Evrwndr","Does It Make Me Wrong?"],"Leslie Odom, Jr., Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["The World Was Wide Enough","Your Obedient Servant","A Winter's Ball"],"Lovejoy":["Get Well Soon","No Regard","Bittersweet"],"LØLØ":["hot girls in hell","u turn me on (but u give me depression)","DON'T!"],"Phum Viphurit":["Paper Throne","Hello, Anxiety","Lover Boy"],"PUBLIC":["Make You Mine","Honey In The Summer","Pretty Face"],"Rec Hall":["Paranoia","Pontiac","She Doesn’t Get It"],"Run River North":["Casino","Weight","Wake Up"],"Sea Girls":["Young Strangers","Ready For More","Violet"],"Shawn Mendes":["Stitches","There's Nothing Holdin' Me Back","Treat You Better"],"Smoke Fairies":["Waiting for Something to Begin","Vague Ideas","Carried In Sound"],"Sunset Rollercoaster":["Vanilla","Slow","Angel Disco Love"],"Temples":["Strange or Be Forgotten","Certainty","I Wanna Be Your Mirror"],"The Killers":["Your Side of Town","Mr. Brightside","Caution"],"The Lighthouse":["Never Alone","Cover Story","Weather"],"Whitney":["Used To Be Lonely","Golden Days","Friend of Mine"],"*repeat repeat":["Everybody's Falling in Love","Apocalyptic"],"Adam Melchor":["RESOLUTION","I CHOOSE YOU"],"Air Supply":["Even the Nights Are Better","Making Love out of Nothing at All"],"Alan Wake":["Follow You Into The Dark (feat. Rakel)","Night Springs (feat. Keira)"],"Albert Hammond Jr":["Far Away Truths","Tea for Two"],"Alice Phoebe Lou":["She","Nostalgia"],"Andy Grammer":["Honey, I'm Good","Give Love (feat. LunchMoney Lewis)"],"BANNERS":["Someone To You","Always Yours"],"Ben Rector":["Brand New","Old Friends"],"Betcha":["Trippin","Lucy Lucy"],"Blue Rain Boots":["Parties","2023"],"Blushing":["Sugarcoat","Tamagotchi"],"Cafuné":["e-Asphyxiation","Tek It"],"Cage the Elephant":["Ain't No Rest for the Wicked","Cigarette Daydreams"],"Camp Cosmos":["20 Faces","Phone It In"],"CaptainSparklez & TryHardNinja":["Fallen Kingdom","Revenge"],"Celina Fang":["Army Dreamers","everyone is anyone"],"Charlie Burg":["Before We Step Inside","Channel Orange In Your Living Room"],"Charlie Puth":["We Don’t Talk Anymore (feat. Selena Gomez)","Attention"],"Christian French":["bright side of the moon","avalanche"],"Christopher Jackson, Daveed Diggs, Lin-Manuel Miranda & Okieriete Onaodowan":["Cabinet Battle #2","Cabinet Battle #1"],"Christopher Jackson, Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["One Last Time","History Has Its Eyes On You"],"Clean Bandit":["Rather Be (feat. Jess Glynne)","Symphony (feat. Zara Larsson) [Alternative Version]"],"Coda":["Fighting Gold","Bloody Stream"],"Conan Gray":["Generation Why","Checkmate"],"dad sports":["out 4 a breather","gf haircut"],"Daveed Diggs, Leslie Odom, Jr., Okieriete Onaodowan & Original Broadway Cast of \"Hamilton\"":["Washington On Your Side","What'd I Miss"],"DEAN":["D (Half Moon) [feat. Gaeko]","Instagram"],"DOUBLECAMP":["Whenever You Call","Confetti"],"Dreamer Boy":["Lavender","Puppy Dog"],"DREAMERS":["Sweet Disaster","Insomniac"],"Fearofdark":["Motorway","Rolling Down the Street, in My Katamari"],"FIFTY FIFTY":["Cupid","Cupid (Twin Version)"],"Fitz and The Tantrums":["Out of My League","Don't Ever Let Em"],"FLEECE":["Do You Wanna Party","Love Song For the Haters"],"foamboy":["Smoke Machine","Cool!?!"],"Frank Ocean":["Moon River","Nights"],"Fun.":["The Gambler","We Are Young (feat. Janelle Monáe)"],"Grace VanderWaal":["So Much More Than This","I Don't Know My Name"],"Greer":["Bittersweet","Song for Me"],"Gus Dapperton":["Sunset","I'm Just Snacking"],"HARBOUR":["Judy You Hung the Moon","Float"],"Hobo Johnson":["Flood the Earth Again","Peach Scone (Live)"],"Hozier":["Too Sweet","Take Me to Church"],"Jahnah Camille":["Roadkill","Carnival Sounds"],"James Ellis Ford":["Emptiness","Closing Time"],"Jason Mraz":["I Won't Give Up","I'm Yours"],"Jonathan Groff":["I Know Him","What Comes Next?"],"Joywave":["It's a Trip!","Half Your Age"],"junodream":["Happiness Advantage","Kitchen Sink Drama"],"Katie Tupper":["All Of Me","She Said"],"Lawrence":["It's Not All About You","Freckles"],"Lionlimb":["Underwater","'Til It's Gone"],"Los Retros":["Last Day On Earth","Someone to Spend Time With"],"M83":["Laura","Midnight City"],"Mac DeMarco":["Chamber Of Reflection","Another One"],"Maroon 5":["Misery","Payphone (feat. Wiz Khalifa)"],"Michael Barrow & The Tourists":["Sweet Honey","Never Stop"],"Miley Cyrus":["Party In the U.S.A.","Wrecking Ball"],"Milky Chance":["Feeling For You","Purple Tiger"],"Miracle Musical":["Isle unto Thyself","Dream Sweet in Sea Major"],"MisterWives":["Organized Chaos","the end"],"Molly Lewis":["Lounge Lizard","Crushed Velvet (feat. Thee Sacred Souls)"],"Monsune":["Mountain","Nothing in Return"],"Mother Tongues":["A Heart Beating","Lonely Ones"],"Mouse Rat":["The Pit","5,000 Candles In the Wind (Bye Bye Lil' Sebastian)"],"Mt. Joy":["Silver Lining","Julia"],"NECRY TALKIE":["Yumemiru Dobunezumi","Natsuno Kureni"],"New Politics":["Harlem","One of Us"],"Nick Leng":["Spirals","My Mind is a Mess in the Morning"],"Nirvana":["Come As You Are","Smells Like Teen Spirit"],"Nolan Garrett":["Better Weather","Hopeful"],"Old Gods of Asgard":["The Poet and the Muse","Herald of Darkness (feat. Alan Wake & Mr. Door)"],"Omar Apollo":["Angel","So Good"],"One Direction":["Night Changes","What Makes You Beautiful"],"P!nk":["Try","Just Give Me a Reason (feat. Nate Ruess)"],"Paramore":["Still Into You","Ain't It Fun"],"Plain White T's":["1, 2, 3, 4","Hey There Delilah"],"Pretoria":["Skinny Dip","Gently"],"Próxima Parada":["Anybody Can Sing","Musta Been A Ghost"],"Queen":["Don't Stop Me Now","Hammer to Fall"],"RADWIMPS":["Sparkle - Movie Ver.","Grand Escape (Movie Edit) [feat. Toko Miura]"],"Rihanna":["Don't Stop The Music","We Found Love (feat. Calvin Harris)"],"Roseburg":["RIP (feat. Kellin Quinn)","Premonition"],"Royaljag":["909","Foreign Exchange"],"Saint Motel":["For Elise","Cold Cold Man"],"Sea Lemon":["Turn Away","Vaporized"],"Sean Dagher, Nils Brown & Michiel Schrey":["Randy Dandy Oh","Leave Her Johnny"],"SHYGUY":["All Those Things","Here She Comes (Edit)"],"Sid Simons":["Three Days","Wendy"],"Sir Chloe":["Too Close","Animal"],"Smallpools":["Sycs","Insincere"],"Social House":["Magic in the Hamptons (feat. Lil Yachty)","Haunt You"],"Someone":["You Live In My Phone","Pull It Together"],"Sun Room":["Outta Their Minds","Sunset Garage"],"Surfaces":["Take It Easy","Good Day"],"SURL":["ringringring","Dry Flower"],"Table Talk":["The Water Table","Speak"],"TEUN":["Outer Space","Before We Met"],"The Chainsmokers":["Closer (feat. Halsey)","Paris"],"The Decemberists":["The Mariner's Revenge Song","Sons & Daughters"],"THE DRIVER ERA":["Nobody Knows","Feel You Now"],"The Lazy Eyes":["Cheesy Love Song","Nobody Taught Me"],"The Moss":["The Mood","The Place That Makes Me Happy"],"the peggies":["Hanabi","Kiminosei"],"The Skrims":["Slipped","Here I Go"],"The Spring":["Elks Lodge","Colors of Consciousness"],"The Unlikely Candidates":["Invincible (Cinematic Version)","Novocaine"],"The Vices":["For My Mind","Before Your Birth"],"The Weeknd":["Call Out My Name","Blinding Lights"],"twenty one pilots":["Stressed Out","Ride"],"Two Feet":["Felt Like Playing Guitar And Not Singing","I Feel Like I'm Drowning"],"Vansire":["Love You All the Same","Bushwick Cowboy"],"Vivy (Vo.Kairi Yagi)":["Fluorite Eye's Song","Sing My Pleasure"],"Wendy Lucas":["Down For The Drive","If I Let It"],"YOASOBI":["Gunjou","夜に駆ける"],"*NSYNC":["Bye Bye Bye"],"4rif":["Note To Me"],"a-ha":["Take on Me (Symphonic Version)"],"A. Savage":["Black Holes, the Stars and You"],"Aaron Smith":["Dancin (feat. Luvli) [Krono Remix]"],"Abbie Ozard":["pink sky (endless summer)"],"Adele":["Rolling in the Deep"],"ADOY":["Grace"],"Aerosmith":["Dream On"],"Ahead of Ourselves":["Doheny"],"Ai Higuchi":["Akuma no Ko"],"Aidan Bissett":["Twenty Something"],"Akano":["Kaibutsu (From \"Beastars Season 2\") [feat. Jonatan King]"],"Alan Wake & Jaimes":["Wide Awake"],"Alan Wake & ROOS + BERG":["No One Left To Love"],"Alan Walker":["Faded"],"Alexander 23":["20 Something"],"Alfie Templeman":["Who I Am"],"All Time Low":["Dear Maria, Count Me In"],"Alyssa Payne":["Talk To You"],"American Authors":["Best Day of My Life"],"Andrew Prahlow":["Campfire Song"],"Andy Williams":["Can't Take My Eyes Off You"],"Another Sky":["Beach Day"],"Anthony Ramos, Ariana DeBose, Sasha Hutchings, Ephraim Sykes, Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["Blow Us All Away"],"Anthony Ramos, Leslie Odom, Jr., Lin-Manuel Miranda & Phillipa Soo":["Schuyler Defeated"],"Anthony Ramos, Lin-Manuel Miranda, Jon Rua, Leslie Odom, Jr. & Original Broadway Cast of \"Hamilton\"":["Ten Duel Commandments"],"Anthony Ramos, Okieriete Onaodowan, Daveed Diggs, Lin-Manuel Miranda & Leslie Odom, Jr.":["The Story of Tonight (Reprise)"],"Antoinette Halliday & Louise Dowd":["Deep State"],"Apparat":["Goodbye (with Soap & Skin)"],"Arctic Monkeys & The Newell Octet":["Baby I'm Yours"],"Ariana Grande & Cynthia Erivo":["What Is This Feeling?"],"Ariel Days":["No More"],"Arms Akimbo":["Ghost"],"Avicii":["Wake Me Up"],"Avid Dancer":["Landslide (feat. POP ETC)"],"B'z":["Into Free - Dangan"],"B.o.B":["Airplanes (feat. Hayley Williams)"],"Baby Smith":["Any Way You Want"],"Bastille":["Pompeii"],"beabadoobee & Oscar Lang":["The Moon Song"],"Belt":["Dog Shoes"],"Ben Platt":["Grow As We Go"],"Ben Platt & Original Broadway Cast of Dear Evan Hansen":["Waving Through a Window"],"Ben Platt, Kristolyn Lloyd, Will Roland, Laura Dreyfuss & Original Broadway Cast of Dear Evan Hansen":["You Will Be Found"],"Benches":["Mephisto's Waltz"],"Benson Boone":["Beautiful Things"],"Best Frenz & Joywave":["Everything's the Best!"],"Beyoncé":["Single Ladies (Put a Ring on It)"],"Bianca James":["Black & Blue"],"blink-182":["All the Small Things"],"Blondes":["Best Friends"],"Bloomsday":["Dollar Slice"],"BoA":["Blah"],"Bobby Caldwell":["What You Won't Do for Love"],"Bonaparte":["Melody X"],"Boxing at the Zoo":["Streetlights"],"Boyce Avenue":["Be Somebody"],"BOYS LIKE GIRLS":["Two Is Better Than One (feat. Taylor Swift)"],"BoyWithUke":["Migraine"],"Bread":["Everything I Own"],"Breakup Shoes":["IDK"],"Briston Maroney":["Small Talk"],"Bruno Major":["Nothing"],"Buck Meek":["Paradise"],"Butter Bath":["Detox"],"Calvin Harris":["Feel So Close (Radio Edit)"],"Calvin Harris & Rihanna":["This Is What You Came For"],"Camila Cabello":["Havana (feat. Young Thug)"],"Cardinal Bloom":["She’s Just a Friend"],"Carly Rae Jepsen":["Call Me Maybe"],"Carter Benjamin":["Sticks n' Stones"],"Carter Reeves":["Satellites"],"Carter Vail":["Milk Carton"],"Casey Edwards, Victor Borba":["Bury the Light"],"Catherine Feeny":["Mr Blue"],"Cautious Clay, Remi Wolf & sophie meiers":["Cheesin' (feat. Still Woozy, Claud, Melanie Faye & HXNS)"],"Cavetown":["Lemon Boy"],"Celine Cairo":["Truce"],"Chappell Roan":["Good Luck, Babe!"],"Charles Manson":["Close to Me"],"Christopher Jackson, Lin-Manuel Miranda, Leslie Odom, Jr. & Original Broadway Cast of \"Hamilton\"":["Right Hand Man"],"CHVRCHES":["Science/Visions"],"Cigarettes After Sex":["Apocalypse"],"Citizen King":["Better Days (And the Bottom Drops Out)"],"Claud":["If I Were You"],"CocoRosie":["Lemonade"],"Cold War Kids":["Fine Fine Fine"],"Coldplay X BTS":["My Universe"],"common goldfish":["Let It All Go Away"],"Connie Francis":["Pretty Little Baby"],"Cool Cool":["Beautiful Beginning (feat. Jeremy Lister & Bergie)"],"Corinne Bailey Rae":["Put Your Records On"],"Cosmic Boy":["Can I Love ? (feat. youra & Meego)"],"Coyote Theory":["This Side of Paradise"],"Credit Electric":["Indigo Night"],"Creedence Clearwater Revival":["Fortunate Son"],"CRUISR":["All Over"],"Crumbsnatchers & New Translations":["SAM"],"Crystal Glass":["Don't Cry For Me"],"Cutting Crew":["(I Just) Died in Your Arms Tonight"],"Cynthia Erivo":["Defying Gravity (feat. Ariana Grande)"],"Cynthia Harrell":["Snake Eater"],"Daft Punk, Pharrell Williams & Nile Rodgers":["Get Lucky"],"DAISY":["Day Off"],"Dan Deacon":["When I Was Done Dying"],"Danger Mouse & Daniele Luppi":["Black (feat. Norah Jones)"],"Daveed Diggs, Okieriete Onaodowan, Leslie Odom, Jr., Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["The Election of 1800"],"David Guetta":["Titanium (feat. Sia)"],"David O'Dowda":["The World Retreats"],"Dawid Podsiadło":["Let You Down"],"Dawid Podsiadło & P.T. Adamczyk":["Phantom Liberty"],"Del Water Gap":["Let's Pretend"],"Devansh":["What We Dont See"],"Dexys Midnight Runners":["Come On Eileen (Single Edit)"],"DICE":["Stockholm"],"Djo":["End of Beginning"],"Dua Lipa":["New Rules"],"Duck Fizz":["Vedette"],"E^ST":["FLIGHT PATH"],"Eagles":["Hotel California"],"Earth, Wind & Fire":["September"],"Eaves Wilder":["Better Together"],"Edison Lighthouse":["Love Grows (Where My Rosemary Goes)"],"Electric Light Orchestra":["Mr. Blue Sky"],"Elephant Stone":["The Imajinary, Nameless Everybody In The World"],"Elise Trouw":["How to Get What You Want"],"Eliza & The Delusionals":["Pull Apart Heart"],"Ella Vos":["White Noise"],"Em Beihold":["Numb Little Bug"],"En Attendant Ana":["Do You Understand?"],"Engelbert Humperdinck":["A Man Without Love"],"Evan Call":["Across the Violet Sky"],"Evanescence":["Bring Me to Life"],"EVE":["Kaikai Kitan"],"Father John Misty":["Real Love Baby"],"FEET":["Why Would I Lie?"],"Fhána":["Love Supreme!"],"Finish Ticket":["Black Horse"],"Finkel":["J Walk (feat. LMNOP & NNAMDÏ)"],"Five for Fighting":["100 Years"],"Flamingods":["Dreams (On the Strip)"],"Fleet Foxes":["Mykonos"],"Florence Rose":["Panic Button"],"Focus":["Hocus Pocus"],"Forrest Nolan":["thank you i guess"],"FOXCULT":["CLIFFJUMPER"],"Francis and the Lights":["May I Have This Dance"],"Francis of Delirium":["Blue Tuesday"],"Frantic Memories":["Fall into the Pool with Me"],"Franz Ferdinand":["This Fire"],"frederic":["Only Wonder"],"Freedom Fry & CLARA-NOVA":["Last Call"],"French 79":["Hometown"],"Gaia Calista":["Dive"],"Gen and the Degenerates":["Kids Wanna Dance"],"Gengahr":["Alkali"],"Giant Rooks":["Wild Stare"],"Gigi Gold":["Hot Coals"],"Gigi Perez":["Sailor Song"],"Gilbert O'Sullivan":["Alone Again (Naturally)"],"Ginger Root":["No Problems"],"Glee Cast":["Copacabana (Glee Cast Version)"],"Glen Campbell":["Southern Nights"],"Gold Spectacles":["Man or Machine"],"Good Morning":["Warned You"],"Goose house":["Hikarunara"],"Gorillaz":["Humility (feat. George Benson)"],"Gotye":["Somebody That I Used to Know (feat. Kimbra)"],"Grace Joyner":["Hung the Moon"],"Graham Coxon, The WAEVE & Rose Elinor Dougall":["Old Fashioned Morning"],"Green Day":["Know Your Enemy"],"Gregory Alan Isakov":["If I Go, I'm Goin'"],"GROUPLOVE":["Ways To Go"],"Grover Washington, Jr.":["Just the Two of Us (feat. Bill Withers)"],"Guns N' Roses":["Sweet Child O' Mine"],"Gus Dapperton & BENEE":["Don't Let Me Down"],"Halsey":["Bad at Love"],"Hans.":["Warmer (feat. hanbee)"],"hard life":["nightmares"],"Harmless":["Swing Lynn"],"Harry James and His Orchestra":["It's Been a Long, Long Time"],"Hate Drugs":["Take a Look Around"],"Havelock":["Scrambled"],"Hellberg":["The Girl (feat. Cozi Zuehlsdorff)"],"Her's":["Harvey"],"HOAX":["the comedown"],"Home":["Resonance"],"Hotel Ugly":["Is There Free Breakfast Here?"],"Human Interest":["Better Press Repeat"],"HYUKOH":["Wi Ing Wi Ing"],"Ibrahim Ferrer":["Cómo Fue"],"ichigo from Kisidakyoudan & the Akebosi rockets":["STONE OCEAN"],"Icona Pop":["I Love It (feat. Charli XCX)"],"Idris Elba":["Choke Hold"],"Imagine Dragons":["Radioactive"],"IMBIBE":["Time Heals Every Wound"],"Indigo Waves":["Jerry Whiner"],"Irene Cara":["Flashdance...What a Feeling (Re-Recorded Version)"],"Ivy Mono":["Electroshock Therapy"],"James Arthur":["Say You Won't Let Go"],"James Supercave":["Poor George"],"Jank":["Caitlyn"],"Jasmine Cephas Jones, Leslie Odom, Jr., Lin-Manuel Miranda, Sydney James Harcourt & Original Broadway Cast of \"Hamilton\"":["Say No To This"],"Jay & The Americans":["Come a Little Bit Closer"],"Jean Claude and the Eclairs":["City Sounds"],"Jenny Owen Youngs":["Avalanche"],"Jessica Baio":["he loves me, he loves me not"],"Jin Hashimoto":["Stand Proud"],"Jivviden":["Let It Ride"],"Joe P":["Don’t Wanna Love U"],"John Denver":["Take Me Home, Country Roads (Original Version)"],"John Legend":["All of Me"],"John Mayer":["Gravity"],"Joji":["Sanctuary"],"Jon Bellion":["Morning In America"],"Jonathan Groff & Original Broadway Cast of \"Hamilton\"":["You'll Be Back"],"Josh Ferns":["Made In Abyss: The Golden City of the Scorching Sun (Emotional Intro)"],"Josh Fudge":["Lilac"],"JP Saxe":["If the World Was Ending (feat. Julia Michaels)"],"Juke Ross":["Trading Places"],"Julianna Joy":["Don't Come to LA"],"Justin Timberlake":["CAN'T STOP THE FEELING!"],"Kai Bosch":["Spider"],"Kakkmaddafakka":["Moonshine"],"Kane Strang":["My Smile Is Extinct"],"Kendrick Lamar":["Not Like Us"],"Kenny Loggins":["Danger Zone"],"Kenny Vance & The Planotones":["Sh Boom (Life Could Be a Dream)"],"Kenshi Yonezu":["Lemon"],"Kensington":["Bats"],"Kevin Penkin":["Underground River (Opening Version) [feat. Raj Ramayya]"],"KEYTALK":["Passion"],"khai dreams & Atwood":["Find My Way"],"Kid Hastings":["Come Back Sweet"],"killkiyoshi":["Lemonade"],"King Falcon":["Cadillac"],"Kings of Leon":["Use Somebody"],"Kios":["Be Loved"],"Kishi Bashi":["I Am the Antichrist to You"],"Krooked Kings":["Headhunters"],"Kuzu Mellow":["Interstellar"],"L. Martin":["Summer"],"Lady Gaga":["Poker Face"],"Lady Gaga & Bruno Mars":["Die With A Smile"],"Las Robertas":["Together Outrageously"],"Laufey":["From The Start"],"Laura Shigihara":["Everything's Alright (From \"To the Moon\")"],"LAUREL":["Change"],"LAUV":["I Like Me Better"],"Le Destroy & The Red Glare":["Pain"],"Led Zeppelin":["Immigrant Song"],"Leslie Odom, Jr. & Lin-Manuel Miranda":["Dear Theodosia"],"Leslie Odom, Jr. & Original Broadway Cast of \"Hamilton\"":["Wait For It"],"Leslie Odom, Jr., Anthony Ramos, Daveed Diggs, Okieriete Onaodowan, Lin-Manuel Miranda, Phillipa Soo, Christopher Jackson & Original Broadway Cast of \"Hamilton\"":["Alexander Hamilton"],"Leslie Odom, Jr., Daveed Diggs, Christopher Jackson & Original Broadway Cast of \"Hamilton\"":["Guns and Ships"],"Leslie Odom, Jr., Lin-Manuel Miranda, Daveed Diggs, Okieriete Onaodowan & Original Broadway Cast of \"Hamilton\"":["The Room Where It Happens"],"Leslie Odom, Jr., Lin-Manuel Miranda, Phillipa Soo, Christopher Jackson, Original Broadway Cast of \"Hamilton\" & Renée Elise Goldsberry":["Non-Stop"],"Letdown. & LØLØ":["Be OK"],"Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["Hurricane"],"Lin-Manuel Miranda & Phillipa Soo":["Best of Wives and Best of Women"],"Lin-Manuel Miranda, Anthony Ramos, Daveed Diggs, Okieriete Onaodowan, Leslie Odom, Jr. & Original Broadway Cast of \"Hamilton\"":["My Shot"],"Lin-Manuel Miranda, Anthony Ramos, Okieriete Onaodowan, Daveed Diggs & Original Broadway Cast of \"Hamilton\"":["The Story of Tonight"],"Lin-Manuel Miranda, Anthony Ramos, Phillipa Soo & Original Broadway Cast of \"Hamilton\"":["Stay Alive (Reprise)"],"Lin-Manuel Miranda, Daveed Diggs, Leslie Odom, Jr. & Okieriete Onaodowan":["We Know"],"Lin-Manuel Miranda, Leslie Odom, Jr., Anthony Ramos, Christopher Jackson & Original Broadway Cast of \"Hamilton\"":["Meet Me Inside"],"Lin-Manuel Miranda, Leslie Odom, Jr., Anthony Ramos, Daveed Diggs & Okieriete Onaodowan":["Aaron Burr, Sir"],"Lin-Manuel Miranda, Phillipa Soo, Original Broadway Cast of \"Hamilton\" & Renée Elise Goldsberry":["It's Quiet Uptown"],"Linked Horizon":["Shinzo wo Sasageyo!"],"LiSA":["Crossing Field"],"Little Barrie":["Better Call Saul Main Title Theme (Extended)"],"Livingston":["Carnival"],"Llovers":["Honestly"],"Lola Marsh":["Something Stupid (From \"Better Call Saul\")"],"Lola Marsh & Red Band":["Feel it Still"],"Lone Waves":["Let Em Talk"],"Looking Glass":["Brandy (You're A Fine Girl)"],"Lord Huron":["The Night We Met"],"Lorde":["Royals"],"Los Lobos":["La Bamba"],"Louise Dowd & Stephen William Cornish":["Cut to the Chase"],"Loving":["Only She Knows"],"Lucid State":["Silhouette"],"Ludvig Forssell & Jenny Plant":["BB's Theme (from Death Stranding)"],"LÄZERTÄG":["Passenger"],"Machico":["Fantastic Dreamer"],"Macklemore & Ryan Lewis":["Can't Hold Us (feat. Ray Dalton)"],"Macseal":["Harry"],"Madelline":["Dopamine (Split Brain Version)"],"Magon & Las Robertas":["Lighting Matches"],"Major Lazer":["Lean On (feat. DJ Snake & MØ)"],"Marci":["Stop"],"Marika Hackman":["Big Sigh"],"Marina and The Diamonds":["Bubblegum Bitch"],"Mark Ambor":["Belong Together"],"Mark Ronson":["Uptown Funk (feat. Bruno Mars)"],"Marvin Gaye & Tammi Terrell":["Ain't No Mountain High Enough"],"mary in the junkyard":["goop"],"Masayuki Suzuki":["Daddy ! Daddy ! Do ! (feat. Airi Suzuki)"],"Masego":["Tadow"],"Masego, Chon & lophiile":["Nayhoo"],"Matchbox Twenty":["How Far We've Come"],"Matt Maeson":["I Just Don't Care That Much"],"Matthew Mole":["Take Yours, I'll Take Mine"],"Max Frost":["Perfect Man"],"maye":["Tú"],"Mellow Fellow":["How Was Your Day? (feat. Clairo)"],"Memphis Cult, Groove Dealers & SPLYXER":["9mm"],"Metric":["Black Sheep (feat. Brie Larson) [Brie Larson Vocal Version / Bonus Track]"],"Metro Boomin & James Blake":["Hummingbird"],"Metro Boomin, Swae Lee, Lil Wayne & Offset":["Annihilate (Spider-Man: Across the Spider-Verse)"],"Michael Dunstan":["Lay in the Sun"],"Michael Wyckoff & Veronica Goudie":["Would You Even Know"],"Michael Wyckoff, Kalya Ramu & Nathan Ford":["Don't Fence Me In"],"Micky James":["Walk the Line"],"Microwave":["Dull"],"Mikal Cronin":["Show Me"],"Mike Posner":["Cooler Than Me (Single Mix)"],"Mike Slap":["Lovers in the Night"],"Milo Manheim & Meg Donnelly":["Someday"],"Mind Shrine":["5 Long Days"],"Miniature Tigers":["Manic Upswings"],"MisterWives & PVRIS":["Vultures"],"Miyu Tomita & Mariye Ise":["Deep in Abyss (Anime Intro Version)"],"MOB CHOIR":["99"],"MOB CHOIR feat. sajou no hana":["99.9"],"Mob Rich":["Loser"],"Molina":["Venus"],"Molokai":["Phil"],"MONOGATARI Series":["Renai Circulation"],"MUTEMATH":["Used To"],"Myles Erlick":["Growing Old with You (Acoustic Version)"],"Natalia Lafourcade":["Soledad y el Mar (feat. Los Macorinos)"],"Natasha Bedingfield":["Unwritten"],"Nathan Evans":["Wellerman (Sea Shanty)"],"Nautics":["Bricks (Stumble)"],"Neon Trees":["Everybody Talks"],"New Translations":["Colin"],"Nicky Youre & hey daisy":["Sunroof"],"nihmune":["Plants"],"No Vacation":["Linger"],"Noah Floersch":["Love You By Myself"],"Noah Kahan & Gracie Abrams":["Everywhere, Everything"],"Nolene":["Hou Bene Hou"],"NoMBe":["Weirdo"],"Nothing But Thieves":["Tomorrow Is Closed"],"Okey Dokey":["11:44"],"Oliver Heldens":["Good Life (feat. Ida Corr) [Radio Edit]"],"Ollie MN":["Please Never Fall in Love Again"],"Original Broadway Cast of \"Hamilton\" & Renée Elise Goldsberry":["Satisfied"],"Orion Sun":["Coffee For Dinner"],"Oscar Browne":["If Only"],"Owl City":["Fireflies"],"Ozzy Osbourne":["Crazy Train"],"Pale Waves":["There’s a Honey"],"Panic! At the Disco":["High Hopes"],"Patrick Martin":["Wonder Years"],"Penguin Piano":["The Interstellar Experience"],"Peter Gregson":["360 (Arr. For Cello Obligato and String Quartet)"],"Pharrell Williams":["Happy (From \"Despicable Me 2\")"],"Phillipa Soo":["Burn"],"Phillipa Soo & Lin-Manuel Miranda":["That Would Be Enough"],"Phillipa Soo & Original Broadway Cast of \"Hamilton\"":["Helpless"],"Phillipa Soo, Anthony Ramos, Lin-Manuel Miranda & Renée Elise Goldsberry":["Take a Break"],"Phillipa Soo, Jasmine Cephas Jones, Leslie Odom, Jr., Original Broadway Cast of \"Hamilton\" & Renée Elise Goldsberry":["The Schuyler Sisters"],"Platina Jazz":["Come Sweet Death (From \"Neon Genesis Evangelion\") [feat. Niklas Gabrielsson]"],"Poets of the Fall":["Carnival of Rust"],"Polkadot Stingray":["Ichidaiji"],"Porij":["My Only Love"],"Porter Robinson & Madeon":["Shelter"],"Portland":["Where Did Everybody Go?"],"Portugal. The Man":["Feel It Still"],"Post Animal":["Gelatin Mode"],"Post Malone & Swae Lee":["Sunflower (Spider-Man: Into the Spider-Verse)"],"Post-Modern Connection":["Moody Lover's Blues"],"Powfu":["keep our love alive"],"Powfu & guccihighwaters":["the view from my bathroom window"],"Prep":["Line by Line (feat. Cory Wong & Paul Jackson Jr)"],"Preston Lovinggood":["Cherry Blossom"],"PRETTY HAVØC":["CLEOPATRA"],"Pretty Jane":["Too Few Tattoos"],"Prima Queen":["Crow"],"Purr":["Take You Back"],"QUEEN LAYA":["QUEEN LAYA"],"Rag'n'Bone Man":["Human"],"Rahill":["Tell Me"],"RALPH TV":["Making Movements"],"Rascal Flatts":["Life Is a Highway"],"RAT BOY & IBDY":["Who's Ready for Tomorrow"],"Raury":["God's Whisper"],"Real Life":["Send Me an Angel"],"Red Rum Club":["Black Cat"],"Redbone":["Come and Get Your Love"],"Regular Spread":["Endless Holiday"],"Remi Wolf":["Disco Man"],"Retro Video Club":["Youth"],"Rich Brian":["Drive Safe"],"River Westin":["Daydreaming"],"Robin Thicke":["Blurred Lines (feat. T.I. & Pharrell)"],"Rosa Walton & Hallie Coggins":["I Really Want to Stay at Your House"],"Rosewood Coast":["Stay"],"ROSÉ & Bruno Mars":["APT."],"Rupert Holmes":["Escape (The Pina Colada Song)"],"Russian Baths":["Secret Keys"],"Ryan Ritual":["Peanut Brittle"],"Saja Boys, Andrew Choi, Neckwav, Danny Chung, KEVIN WOO, samUIL Lee & KPop Demon Hunters Cast":["Soda Pop"],"Sam Akpro":["Chicago Town"],"Sam Smith":["Stay With Me"],"Sam Smith & Normani":["Dancing With A Stranger"],"Sam.Sts":["Applesauce"],"Samia":["Ode to Artifice"],"Samia & The Wild Honey Pie":["Gotta Have You - The Wild Honey Pie Buzzsession"],"Samm Henshaw":["Broke"],"satomoka":["Ichigochan"],"Say Yes Dog":["Lies"],"Schwey & Artemis Dara":["Elasto"],"Sea Lemon & Day Wave":["Breakdown"],"Seal":["Kiss from a Rose"],"SEATBELTS":["Tank!"],"Selahphonic":["Ghosts of 1999"],"Seycara Orchestral":["I Wish You Would Come Closer and Hold Me"],"Shelly":["Cross Your Mind"],"Shinsei kamattechan":["Boku no Sensou"],"SIAMES":["The Wolf"],"SIAMES & Barbie Williams":["Summer Nights"],"Sigur Rós":["Varúð"],"SILENT POETS":["Asylums for the Feeling (feat. Leila Adu)"],"Silver":["Wham Bam Shang-a-Lang"],"SiM":["The Rumbling (TV Size)"],"Sinkane":["We Belong (feat. Stout)"],"Snail's House":["Medicine"],"Snoh Aalegra":["Fool For You"],"Soap&Skin":["Me and the Devil"],"Sonya Belousova, Giona Ostinelli & Joey Batey":["Toss a Coin to Your Witcher"],"Soo":["Lighter"],"Southey":["Someday"],"Sports Team":["Here's the Thing"],"Stanleys":["She’s Done It Again"],"Stephen Sanchez & Em Beihold":["Until I Found You (Em Beihold Version)"],"Stevie Wonder":["Superstition"],"Stomper":["Wishing Well (feat. Lucy Tops)"],"Su Lee":["Super Happy (feat. Ariza)"],"Sum 41":["In Too Deep"],"Sunnsetter":["Memories (come and go like light)"],"Sunship Balloon":["The Pudding (Is In The Proof)"],"Sure Sure":["Funky Galileo"],"Surf Curse":["Disco"],"Surfaces & Elton John":["Learn To Fly"],"Sweet":["Fox On the Run"],"System Of A Down":["Chop Suey!"],"Tai Verdes":["Sandman"],"Taio Cruz":["Break Your Heart (feat. Ludacris)"],"talker":["Learning the Feeling"],"Thayne Jasperson, Lin-Manuel Miranda & Original Broadway Cast of \"Hamilton\"":["Farmer Refuted"],"The Academic":["Why Can't We Be Friends?"],"The Beatles":["Here Comes the Sun"],"The Big Moon":["Your Light"],"The Burkharts":["Daisy, We've Got a Good Thing"],"The Chainsmokers & Coldplay":["Something Just Like This"],"The Chordettes":["Mr. Sandman"],"The Covasettes":["Say What You See"],"The Crane Wives":["Curses"],"The Dinosaur’s Skin & Summer Salt":["If I Say I Love You"],"The Drums":["Money"],"The Dumes":["Post Traumatic"],"The Felice Brothers":["Love Me Tenderly"],"The Foundations":["Build Me Up Buttercup"],"The Greeting Committee":["Simply Surviving"],"The Growlers":["Pulp of Youth"],"The Joy Hotel":["Black Balloon"],"The Jungle Giants":["She's A Riot"],"The Kents":["Something About Her"],"The Kooks":["Naïve"],"The Licks":["Avery"],"The Lionheart Brothers":["50 Souls and a Discobowl"],"The Longest Johns":["Santiana"],"The Lumineers":["Ho Hey"],"The Mowgli's":["Fighting With Yourself"],"The Neighbourhood Watch":["You Don't Know the Truth"],"The Noise Figures":["Strange Medium Child"],"The Outfield":["Your Love"],"The Pale White":["Loveless"],"The Real Zebos":["Your Ex Said You Can't Dance"],"The Regrettes":["Dress Up"],"The South Hill Experiment":["BONITA (feat. Buck Raines)"],"The Strokes":["Selfless"],"The Temper Trap":["Sweet Disposition"],"The Undercover Dream Lovers & Dent May":["Soon Enough"],"The Walters":["I Love You So"],"The White Stripes":["Fell In Love With a Girl"],"The Zangwills":["Walking on a Wire"],"Thomas Headon":["Car Window"],"Tianna Esperanza":["Hunger (feat. Mick Flannery)"],"Tipling Rock":["Partly Sorry"],"tobi lou":["Sometimes I Ignore You Too"],"toe":["Two Moons"],"tominaga tommy hiroaki":["Jojo Sono Chino Sadame"],"Tommy Ashby":["Lifeline"],"Toto":["Africa"],"Train":["Hey, Soul Sister"],"TRUE":["Sincerely"],"Twiky Kaya":["I Just Wonder"],"Ty's Music":["As Time Flies"],"Vacations":["Avalanche"],"Valley":["Sports Car"],"Victor Mechanick":["Cool it"],"Vierre Cloud":["moment"],"Village People":["Y.M.C.A."],"Vince Staples":["Home"],"Vista Kicks":["Marceline"],"Vyka":["Above the Crowd"],"Warbly Jets":["Alive"],"Wheatus":["Teenage Dirtbag"],"Whethan & Oliver Tree":["When I'm Down"],"Wild Child":["Dear John"],"Wind Rose":["Diggy Diggy Hole"],"Wiz Khalifa":["See You Again (feat. Charlie Puth)"],"Work Wife":["Something's Up"],"Worn-Tin":["Breakdown"],"Yeah Yeah Yeahs":["Maps"],"Ylvis":["The Fox (What Does the Fox Say?)"],"Yoko Hikasa":["Utsukushiki Zankokuna Sekai (From \"Attack on Titan\")"],"Ysanygo":["Even in an Alternate Universe"],"Zedd, Maren Morris & Grey":["The Middle"],"Zendaya":["Replay"],"Zero 7 & Sophie Barker":["In the Waiting Line"],"ミーア、パピ、セントレア、スー、メロ、ラクネラ":["最高速 Fall in Love"],"桜高軽音部 [平沢唯・秋山澪・田井中律・琴吹紬(CV:豊崎愛生、日笠陽子、佐藤聡美、寿美菜子)]":["Cagayake!GIRLS"],"鈴木愛理":["DISTANCE"],"鈴木愛理×SCANDAL":["STORY"],"﻿Olivia Dean":["So Easy (To Fall In Love)"]}}];
+
+// Playlist state initialized at top of script
+
+function loadSavedPlaylists() {
+  let savedCustom = [];
+  try {
+    const raw = localStorage.getItem(USER_PLAYLISTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) savedCustom = parsed;
+    }
+  } catch (e) {}
+  userPlaylists = [...EMBEDDED_DEFAULT_PLAYLISTS, ...savedCustom];
+}
+
+function persistCustomPlaylists() {
+  try {
+    const customOnly = userPlaylists.filter(p => !p.builtIn);
+    localStorage.setItem(USER_PLAYLISTS_STORAGE_KEY, JSON.stringify(customOnly));
+  } catch (e) {}
+}
+
+function getPlaylistStats(pl) {
+  const artistNames = Object.keys(pl.artists || {});
+  const disabledSet = playlistDisabledArtists[pl.id] || new Set();
+  let totalSongs = 0;
+  let enabledSongs = 0;
+  let enabledArtists = 0;
+  let filteredAlbumArtists = 0;
+  artistNames.forEach(a => {
+    const count = (pl.artists[a] || []).length;
+    totalSongs += count;
+    if (!disabledSet.has(a)) {
+      enabledArtists++;
+      enabledSongs += count;
+      if (artistDisabledAlbums[a] && artistDisabledAlbums[a].size > 0) {
+        filteredAlbumArtists++;
+      }
+    }
+  });
+  return {
+    totalArtists: artistNames.length,
+    totalSongs,
+    enabledArtists,
+    enabledSongs,
+    filteredAlbumArtists
+  };
+}
+
+function getSelectedPlaylists() {
+  return userPlaylists.filter(p => selectedPlaylistIds.has(p.id));
+}
+
+function getSelectedPlaylistSummaries() {
+  return getSelectedPlaylists().map(pl => {
+    const st = getPlaylistStats(pl);
+    return {
+      id: pl.id,
+      name: pl.name,
+      enabledArtistCount: st.enabledArtists,
+      enabledSongCount: st.enabledSongs
+    };
+  });
+}
+
+function getSelectedPlaylistTopArtists(limit = 15) {
+  const counts = new Map();
+  getSelectedPlaylists().forEach(pl => {
+    const disabledSet = playlistDisabledArtists[pl.id] || new Set();
+    Object.keys(pl.artists || {}).forEach(a => {
+      if (!disabledSet.has(a)) {
+        counts.set(a, (counts.get(a) || 0) + (pl.artists[a] || []).length);
+      }
+    });
+  });
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(e => e[0]);
+}
+
+function renderPlaylistList() {
+  if (!playlistListContainer) return;
+  playlistListContainer.innerHTML = "";
+  if (userPlaylists.length === 0) {
+    playlistListContainer.innerHTML = `<div style="font-size:0.78rem; color:#9ca3af; text-align:center; padding:0.4rem;">No playlists yet. Upload a .txt file below!</div>`;
     return;
   }
-  applePlaylistImportBtn.disabled = true;
-  applePlaylistFeedback.className = "info";
-  applePlaylistFeedback.innerText = "Importing Apple Music playlist tracks...";
 
-  try {
-    const match = url.match(/music\.apple\.com\/[^/]+\/playlist\/([^/]+)\/([^/?#]+)/i);
-    const slugRaw = match ? decodeURIComponent(match[1]).replace(/-/g, " ") : "";
-    const playlistId = match ? match[2] : "";
-    let results = [];
+  userPlaylists.forEach(pl => {
+    const isSelected = selectedPlaylistIds.has(pl.id);
+    const st = getPlaylistStats(pl);
+    const isArtistFiltered = st.enabledArtists < st.totalArtists;
 
-    if (playlistId && /^\d+$/.test(playlistId)) {
-      const lookup = await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(playlistId)}&entity=song&limit=50`);
-      if (lookup && lookup.results) {
-        results = lookup.results.filter(i => i.wrapperType === "track" && i.previewUrl);
-      }
+    let metaText = `${st.totalSongs.toLocaleString()} songs · ${st.totalArtists} artists`;
+    if (isArtistFiltered) {
+      metaText = `${st.enabledArtists}/${st.totalArtists} artists selected (${st.enabledSongs.toLocaleString()} songs)`;
     }
-    if (results.length === 0 && slugRaw) {
-      const search = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(slugRaw)}&entity=song&limit=25`);
-      if (search && search.results) {
-        results = search.results.filter(i => i.previewUrl);
-      }
+    if (st.filteredAlbumArtists > 0) {
+      metaText += ` · 💿 ${st.filteredAlbumArtists} album-filtered`;
     }
 
-    let added = 0;
-    results.forEach((item, idx) => {
-      const baseKey = getBaseSongKey(item.trackName);
-      if (!baseKey || customSongsList.some(s => s.trackKey === baseKey)) return;
-      customSongsList.push({
-        trackKey: baseKey,
-        trackName: item.trackName,
-        artistName: item.artistName,
-        previewUrl: item.previewUrl,
-        collectionName: item.collectionName || "",
-        releaseYear: item.releaseDate ? String(item.releaseDate).slice(0, 4) : "",
-        artworkUrl: item.artworkUrl100 ? item.artworkUrl100.replace("100x100", "300x300") : "",
-        popularityRank: idx + 1
-      });
-      selectedCustomSongsState.add(baseKey);
-      added++;
+    const row = document.createElement("div");
+    row.className = "playlist-row" + (isSelected ? " selected" : "");
+    row.innerHTML = `
+      <div class="playlist-row-left">
+        <input type="checkbox" ${isSelected ? "checked" : ""} aria-label="Select playlist ${pl.name}" />
+        <button type="button" class="playlist-title-btn" title="Click to browse artists & albums in this playlist">
+          <span class="playlist-name-text">🎵 ${pl.name}</span>
+          <span class="playlist-meta-text">${metaText}</span>
+        </button>
+      </div>
+      <div class="playlist-row-actions">
+        <button type="button" class="playlist-open-btn" title="Group & pick artists and albums">Artists ▸</button>
+        ${pl.builtIn ? "" : `<button type="button" class="playlist-del-btn" title="Remove playlist">&times;</button>`}
+      </div>
+    `;
+
+    const cb = row.querySelector("input[type='checkbox']");
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        selectedPlaylistIds.add(pl.id);
+      } else {
+        selectedPlaylistIds.delete(pl.id);
+      }
+      renderPlaylistList();
+      updateTopBanner();
     });
 
-    renderSongCheckboxes();
-    if (added > 0) {
-      applePlaylistFeedback.className = "correct";
-      applePlaylistFeedback.innerText = `Imported ${added} track${added > 1 ? "s" : ""} from "${slugRaw || "Apple Music Playlist"}"!`;
-      applePlaylistUrlInput.value = "";
-    } else {
-      applePlaylistFeedback.className = "wrong";
-      applePlaylistFeedback.innerText = "Couldn't extract tracks from that playlist URL — try a public Apple Music playlist or add tracks individually.";
+    const openHandler = (e) => {
+      e.stopPropagation();
+      openPlaylistArtistsManager(pl.id);
+    };
+    row.querySelector(".playlist-title-btn").addEventListener("click", openHandler);
+    row.querySelector(".playlist-open-btn").addEventListener("click", openHandler);
+
+    const delBtn = row.querySelector(".playlist-del-btn");
+    if (delBtn) {
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedPlaylistIds.delete(pl.id);
+        delete playlistDisabledArtists[pl.id];
+        userPlaylists = userPlaylists.filter(item => item.id !== pl.id);
+        persistCustomPlaylists();
+        renderPlaylistList();
+        updateTopBanner();
+      });
     }
-  } catch (e) {
-    applePlaylistFeedback.className = "wrong";
-    applePlaylistFeedback.innerText = "Error importing playlist.";
+
+    playlistListContainer.appendChild(row);
+  });
+}
+
+function openPlaylistArtistsManager(playlistId) {
+  const pl = userPlaylists.find(p => p.id === playlistId);
+  if (!pl) return;
+  closeActiveFloatingWindow();
+
+  if (!playlistDisabledArtists[pl.id]) {
+    playlistDisabledArtists[pl.id] = new Set();
   }
-  applePlaylistImportBtn.disabled = false;
-});
+  const disabledSet = playlistDisabledArtists[pl.id];
+  const allArtistsSorted = Object.keys(pl.artists || {}).sort((a, b) => {
+    const diff = (pl.artists[b] || []).length - (pl.artists[a] || []).length;
+    return diff !== 0 ? diff : a.localeCompare(b);
+  });
+
+  const flyout = document.createElement("div");
+  flyout.className = "floating-tracks-window";
+  flyout.innerHTML = `
+    <div class="tracks-window-header">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎵 ${pl.name} — Artists</span>
+      <span class="close-btn">&times;</span>
+    </div>
+    <div style="display:flex; gap:0.45rem; align-items:center; margin-bottom:0.5rem; flex-wrap:wrap;">
+      <input type="text" id="pl-artist-search-input" placeholder="Search ${allArtistsSorted.length} artists..." style="flex:1; min-width:150px; background:#1d1831; border:1px solid #3b3060; color:#f3f4f6; border-radius:6px; padding:0.35rem 0.6rem; font-size:0.82rem;" />
+      <button type="button" id="pl-select-all-artists-btn" class="small-btn" style="margin:0;">All</button>
+      <button type="button" id="pl-deselect-all-artists-btn" class="small-btn" style="margin:0;">None</button>
+    </div>
+    <div id="pl-artist-summary-bar" style="font-size:0.76rem; color:#c4b5fd; margin-bottom:0.45rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+      <span id="pl-artist-summary-text"></span>
+      <span style="color:#9ca3af;">Click an artist to pick albums</span>
+    </div>
+    <div id="pl-artists-list-grid" style="display:flex; flex-direction:column; gap:0.32rem; max-height:360px; overflow-y:auto; padding-right:0.2rem;"></div>
+  `;
+
+  flyout.querySelector(".close-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    flyout.remove();
+    activeFloatingWindow = null;
+  });
+  flyout.addEventListener("click", (e) => e.stopPropagation());
+
+  document.body.appendChild(flyout);
+  activeFloatingWindow = flyout;
+  const w = Math.min(540, window.innerWidth - 20);
+  flyout.style.width = `${w}px`;
+  flyout.style.left = `${Math.max(10, (window.innerWidth - w) / 2)}px`;
+  flyout.style.top = `${Math.max(10, (window.innerHeight - 480) / 2)}px`;
+
+  const searchInput = flyout.querySelector("#pl-artist-search-input");
+  const listGrid = flyout.querySelector("#pl-artists-list-grid");
+  const summaryText = flyout.querySelector("#pl-artist-summary-text");
+
+  function updateSummary() {
+    const st = getPlaylistStats(pl);
+    summaryText.innerText = `${st.enabledArtists} / ${st.totalArtists} artists selected (${st.enabledSongs.toLocaleString()} songs)`;
+  }
+
+  function renderArtistRows() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    const filtered = q ? allArtistsSorted.filter(a => a.toLowerCase().includes(q)) : allArtistsSorted;
+    listGrid.innerHTML = "";
+    updateSummary();
+
+    if (filtered.length === 0) {
+      listGrid.innerHTML = `<div style="color:#9ca3af; font-size:0.82rem; padding:0.75rem; text-align:center;">No artists match "${q}".</div>`;
+      return;
+    }
+
+    const displayList = filtered.slice(0, 250);
+    const frag = document.createDocumentFragment();
+
+    displayList.forEach(artistName => {
+      const songCount = (pl.artists[artistName] || []).length;
+      const isEnabled = !disabledSet.has(artistName);
+      const hasAlbumFilter = artistDisabledAlbums[artistName] && artistDisabledAlbums[artistName].size > 0;
+
+      const row = document.createElement("div");
+      row.className = "playlist-artist-row";
+      row.innerHTML = `
+        <div class="playlist-artist-left">
+          <input type="checkbox" ${isEnabled ? "checked" : ""} style="accent-color:#ec4899; cursor:pointer; flex-shrink:0;" />
+          <span class="playlist-artist-name" title="Click to select albums for ${artistName}">${artistName}</span>
+          <span class="playlist-artist-count">(${songCount})</span>
+        </div>
+        <button type="button" class="playlist-album-btn${hasAlbumFilter ? " filtered" : ""}" title="Choose specific albums for ${artistName}">
+          💿 ${hasAlbumFilter ? "Albums ✓" : "Albums"}
+        </button>
+      `;
+
+      const cb = row.querySelector("input[type='checkbox']");
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          disabledSet.delete(artistName);
+          selectedPlaylistIds.add(pl.id);
+        } else {
+          disabledSet.add(artistName);
+        }
+        updateSummary();
+        renderPlaylistList();
+        updateTopBanner();
+      });
+
+      const openAlbums = (e) => {
+        e.stopPropagation();
+        selectedPlaylistIds.add(pl.id);
+        disabledSet.delete(artistName);
+        renderPlaylistList();
+        openArtistAlbumManager(artistName, pl.id);
+      };
+      row.querySelector(".playlist-artist-name").addEventListener("click", openAlbums);
+      row.querySelector(".playlist-album-btn").addEventListener("click", openAlbums);
+
+      frag.appendChild(row);
+    });
+
+    if (filtered.length > 250) {
+      const moreNote = document.createElement("div");
+      moreNote.style.cssText = "font-size:0.76rem; color:#9ca3af; text-align:center; padding:0.45rem;";
+      moreNote.innerText = `Showing top 250 of ${filtered.length} artists — type in search to find any artist.`;
+      frag.appendChild(moreNote);
+    }
+
+    listGrid.appendChild(frag);
+  }
+
+  searchInput.addEventListener("input", renderArtistRows);
+
+  flyout.querySelector("#pl-select-all-artists-btn").addEventListener("click", () => {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    const target = q ? allArtistsSorted.filter(a => a.toLowerCase().includes(q)) : allArtistsSorted;
+    target.forEach(a => disabledSet.delete(a));
+    selectedPlaylistIds.add(pl.id);
+    renderArtistRows();
+    renderPlaylistList();
+    updateTopBanner();
+  });
+
+  flyout.querySelector("#pl-deselect-all-artists-btn").addEventListener("click", () => {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    const target = q ? allArtistsSorted.filter(a => a.toLowerCase().includes(q)) : allArtistsSorted;
+    target.forEach(a => disabledSet.add(a));
+    renderArtistRows();
+    renderPlaylistList();
+    updateTopBanner();
+  });
+
+  renderArtistRows();
+  searchInput.focus();
+}
+
+function parseTextToPlaylistArtists(rawText) {
+  const artistsObj = {};
+  const seenByArtist = {};
+  let totalSongs = 0;
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+  lines.forEach(line => {
+    let artist = "";
+    let song = "";
+    if (line.includes(" - ")) {
+      const idx = line.indexOf(" - ");
+      artist = line.slice(0, idx).trim();
+      song = line.slice(idx + 3).trim();
+    } else if (/\s+[–—]\s+/.test(line)) {
+      const parts = line.split(/\s+[–—]\s+/);
+      artist = parts[0].trim();
+      song = parts.slice(1).join(" - ").trim();
+    } else {
+      artist = "Various Artists";
+      song = line;
+    }
+    if (!artist || !song) return;
+    if (!artistsObj[artist]) {
+      artistsObj[artist] = [];
+      seenByArtist[artist] = new Set();
+    }
+    const norm = song.toLowerCase();
+    if (!seenByArtist[artist].has(norm)) {
+      seenByArtist[artist].add(norm);
+      artistsObj[artist].push(song);
+      totalSongs++;
+    }
+  });
+
+  return { artistsObj, totalSongs, artistCount: Object.keys(artistsObj).length };
+}
+
+function saveNewPlaylistFromText(name, rawText) {
+  const { artistsObj, totalSongs, artistCount } = parseTextToPlaylistArtists(rawText);
+  if (totalSongs === 0) {
+    applePlaylistFeedback.className = "wrong";
+    applePlaylistFeedback.innerText = "No valid 'Artist - Song' lines found.";
+    return false;
+  }
+  const cleanName = (name || "").trim() || `Imported Playlist (${totalSongs} songs)`;
+  const newPl = {
+    id: "pl_custom_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+    name: cleanName,
+    builtIn: false,
+    artists: artistsObj
+  };
+  userPlaylists.push(newPl);
+  selectedPlaylistIds.add(newPl.id);
+  persistCustomPlaylists();
+  renderPlaylistList();
+  updateTopBanner();
+  applePlaylistFeedback.className = "correct";
+  applePlaylistFeedback.innerText = `Added playlist "${cleanName}" (${totalSongs.toLocaleString()} songs · ${artistCount} artists)! Click it to pick artists or albums.`;
+  return true;
+}
+
+async function resolveSinglePlaylistTrack(artist, title) {
+  const query = `${title} ${artist}`.trim();
+  const data = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=6`);
+  if (!data || !data.results || data.results.length === 0) return null;
+
+  const tLow = title.toLowerCase();
+  const aLow = artist.toLowerCase();
+  const baseTarget = getBaseSongKey(title);
+  const disabledAlbums = artistDisabledAlbums[artist];
+
+  const isAlbumAllowed = (item) => {
+    if (!disabledAlbums || disabledAlbums.size === 0) return true;
+    return !disabledAlbums.has(item.collectionId);
+  };
+
+  const match = data.results.find(item =>
+    item.previewUrl &&
+    item.trackName &&
+    isAlbumAllowed(item) &&
+    (item.trackName.toLowerCase().includes(tLow) || getBaseSongKey(item.trackName) === baseTarget) &&
+    (!aLow || aLow === "various artists" || (item.artistName && item.artistName.toLowerCase().includes(aLow.split(",")[0].split("&")[0].trim())))
+  ) || data.results.find(item =>
+    item.previewUrl &&
+    item.trackName &&
+    isAlbumAllowed(item) &&
+    getBaseSongKey(item.trackName) === baseTarget
+  );
+
+  if (!match) return null;
+  const baseKey = getBaseSongKey(match.trackName);
+  if (!baseKey) return null;
+
+  return {
+    trackKey: baseKey,
+    trackName: match.trackName,
+    artistName: match.artistName,
+    previewUrl: match.previewUrl,
+    collectionName: match.collectionName || "",
+    releaseYear: match.releaseDate ? String(match.releaseDate).slice(0, 4) : "",
+    artworkUrl: match.artworkUrl100 ? match.artworkUrl100.replace("100x100", "300x300") : "",
+    popularityRank: 1
+  };
+}
+
+async function fetchPlaylistTracks(pl) {
+  const disabledSet = playlistDisabledArtists[pl.id] || new Set();
+  const enabledArtists = Object.keys(pl.artists || {}).filter(a => !disabledSet.has(a));
+  if (enabledArtists.length === 0) return [];
+
+  const allowRepeats = allowRepeatsCb && allowRepeatsCb.checked;
+  const collected = [];
+  const seenKeys = new Set();
+
+  if (enabledArtists.length <= 10) {
+    for (const artist of enabledArtists) {
+      const plSongs = pl.artists[artist] || [];
+      const hasAlbumFilter = artistDisabledAlbums[artist] && artistDisabledAlbums[artist].size > 0;
+
+      if (hasAlbumFilter) {
+        const albumTracks = await fetchArtistTracks(artist);
+        albumTracks.forEach(tr => {
+          if (!seenKeys.has(tr.trackKey)) {
+            seenKeys.add(tr.trackKey);
+            collected.push(tr);
+          }
+        });
+      } else if (plSongs.length >= 6) {
+        const catalogTracks = await fetchArtistTracks(artist);
+        const plSongKeys = new Set(plSongs.map(s => getBaseSongKey(s)));
+        const matched = catalogTracks.filter(tr => plSongKeys.has(tr.trackKey));
+        const pool = matched.length >= 3 ? matched : catalogTracks;
+        pool.forEach(tr => {
+          if (!seenKeys.has(tr.trackKey)) {
+            seenKeys.add(tr.trackKey);
+            collected.push(tr);
+          }
+        });
+      } else {
+        const resolved = await Promise.all(plSongs.slice(0, 8).map(title => resolveSinglePlaylistTrack(artist, title)));
+        resolved.forEach(tr => {
+          if (tr && !seenKeys.has(tr.trackKey)) {
+            seenKeys.add(tr.trackKey);
+            collected.push(tr);
+          }
+        });
+      }
+    }
+    return collected;
+  }
+
+  const candidates = [];
+  enabledArtists.forEach(artist => {
+    (pl.artists[artist] || []).forEach(title => {
+      const k = getBaseSongKey(title);
+      if (allowRepeats || !playedSongKeys.has(k)) {
+        candidates.push({ artist, title });
+      }
+    });
+  });
+
+  const shuffled = shuffle(candidates);
+  const targetCount = 15;
+  const maxAttempts = Math.min(shuffled.length, 40);
+  const batchSize = 5;
+
+  for (let i = 0; i < maxAttempts && collected.length < targetCount; i += batchSize) {
+    const batch = shuffled.slice(i, i + batchSize);
+    homeStatus.innerText = `Loading tracks from "${pl.name}" (${collected.length}/${targetCount})...`;
+    const results = await Promise.all(batch.map(c => resolveSinglePlaylistTrack(c.artist, c.title)));
+    results.forEach(tr => {
+      if (tr && !seenKeys.has(tr.trackKey)) {
+        seenKeys.add(tr.trackKey);
+        collected.push(tr);
+      }
+    });
+  }
+
+  return collected;
+}
+
+if (playlistFileInput) {
+  playlistFileInput.addEventListener("change", (e) => {
+    if (mpRole === "guest") return;
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const customName = (playlistNameInput && playlistNameInput.value.trim()) || file.name.replace(/\.txt$/i, "");
+      if (saveNewPlaylistFromText(customName, String(reader.result || ""))) {
+        if (playlistNameInput) playlistNameInput.value = "";
+      }
+      playlistFileInput.value = "";
+    };
+    reader.onerror = () => {
+      applePlaylistFeedback.className = "wrong";
+      applePlaylistFeedback.innerText = "Could not read that .txt file.";
+      playlistFileInput.value = "";
+    };
+    reader.readAsText(file);
+  });
+}
+
+if (applePlaylistPasteBtn) {
+  applePlaylistPasteBtn.addEventListener("click", () => {
+    if (mpRole === "guest") return;
+    const raw = applePlaylistPasteInput.value.trim();
+    if (!raw) {
+      applePlaylistFeedback.className = "wrong";
+      applePlaylistFeedback.innerText = "Paste at least one line (e.g. Artist - Song).";
+      return;
+    }
+    const plName = (playlistPasteNameInput && playlistPasteNameInput.value.trim()) || "";
+    if (saveNewPlaylistFromText(plName, raw)) {
+      applePlaylistPasteInput.value = "";
+      if (playlistPasteNameInput) playlistPasteNameInput.value = "";
+    }
+  });
+}
+
+loadSavedPlaylists();
+renderPlaylistList();
 
 /* ========== BUZZER LOCKOUT MODE (MULTIPLAYER) ========== */
 function clearHostBuzzerTimer() {
